@@ -1,0 +1,19 @@
+{
+  "name": "skimlark",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "A 3D space-dodge game with its Ranks on Gno.land: Adena wallet sign-in, runs verified on-chain by a Gno realm. Hosted on Vercel.",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "dev": "node server/dev.mjs",
+    "test": "node --test test/server.test.mjs test/store.test.mjs test/vercel.test.mjs test/adena.test.mjs test/ticket.test.mjs test/quests.test.mjs",
+    "test:browser": "node test/e2e.mjs"
+  },
+  "dependencies": {},
+  "devDependencies": {
+    "playwright-core": "*"
+  }
+}
