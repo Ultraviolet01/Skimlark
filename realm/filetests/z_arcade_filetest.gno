@@ -55,9 +55,10 @@ func panics(want string, fn func()) {
 
 func main(cur realm) {
 
-	// before the referee key is set, nothing can be submitted
+	// the realm starts with the deployed server's key, so this test's tickets are refused until the admin rotates it
+	ok(arcade.Referee() == arcade.InitialReferee, "starts with InitialReferee")
 	testing.SetRealm(testing.NewUserRealm(alice))
-	panics("referee key not set", func() { arcade.SubmitRun(cross(cur), tA1, sA1) })
+	panics("signature does not match the referee key", func() { arcade.SubmitRun(cross(cur), tA1, sA1) })
 
 	// only the admin sets the key
 	panics("only the admin", func() { arcade.SetReferee(cross(cur), refKey) })

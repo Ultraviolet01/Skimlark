@@ -100,13 +100,10 @@ Ticket format: `skimlark:v1:<chainID>:<player>:<runID>:<meters>:<nearMisses>:<pi
    gnokey maketx addpkg -pkgpath "gno.land/r/<your-g1-address>/arcade" -pkgdir . \
      -gas-fee 5000000ugnot -gas-wanted 20000000 -chainid <chain-id> -remote https://rpc.latest.testnets.gno.land:443 skimlark
    ```
-4. Make the referee key and register its public half:
-   ```sh
-   SEED=$(openssl rand -hex 32)   # set as REFEREE_SEED on Vercel; never commit it
-   node -e "import('./server/ticket.mjs').then(m=>console.log(m.refereeFromSeed('$SEED').publicHex))"
-   gnokey maketx call -pkgpath "gno.land/r/<your-g1-address>/arcade" -func SetReferee -args <public-hex> \
-     -gas-fee 1000000ugnot -gas-wanted 5000000 -chainid <chain-id> -remote https://rpc.latest.testnets.gno.land:443 skimlark
-   ```
+4. The referee key: `InitialReferee` in `realm/arcade.gno` is the public half of the `REFEREE_SEED` set on Vercel, so
+   the realm accepts runs from the moment it is deployed, with no extra call. If you change the seed, print its public
+   key with `node -e "import('./server/ticket.mjs').then(m=>console.log(m.refereeFromSeed(process.argv[1]).publicHex))" <seed>`
+   and either update `InitialReferee` before deploying or call `SetReferee` as the admin afterwards.
 5. Set `GNO_CHAIN_ID`, `GNO_REALM`, `GNO_RPC`, `GNO_WEB` and `REFEREE_SEED` on Vercel and redeploy.
 
 **Trust model.** A browser can be tampered with, so the server is still the referee that decides a run was possible.

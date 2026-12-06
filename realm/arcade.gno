@@ -64,8 +64,15 @@ var (
 	paused bool
 )
 
+// InitialReferee is the Skimlark server's ed25519 public key (from REFEREE_SEED), so runs can be saved
+// as soon as the realm is deployed. The admin can still rotate it with SetReferee.
+const InitialReferee = "27fd4ce0f67d36bd54b933caec116d303fd11e40c4311770592732f25731e19a"
+
 func init() {
 	admin = InitialAdmin
+	if k, err := hex.DecodeString(InitialReferee); err == nil && len(k) == 32 {
+		referee = k
+	}
 }
 
 // ---------------------------------------------------------------- admin
