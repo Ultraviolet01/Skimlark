@@ -399,3 +399,21 @@ func MetersOf(addr address) int {
 	}
 	return 0
 }
+
+// Top returns the best n pilots for apps, one per line: rank|address|name|pilot|points|metres.
+// Names and pilot ids are plain words, so "|" never appears inside a field.
+func Top(n int) string {
+	if n < 1 || n > 100 {
+		n = 100
+	}
+	var sb strings.Builder
+	rank := 0
+	board.Iterate("", "", func(_ string, v any) bool {
+		p := get(v.(address))
+		rank++
+		sb.WriteString(strconv.Itoa(rank) + "|" + p.Addr.String() + "|" + p.Name + "|" + p.LastPilot + "|" +
+			strconv.Itoa(p.Best) + "|" + strconv.Itoa(p.BestMeters) + "\n")
+		return rank >= n
+	})
+	return sb.String()
+}

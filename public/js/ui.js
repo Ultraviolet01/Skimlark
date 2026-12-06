@@ -956,7 +956,20 @@
     st.textContent = ""; st.className = "lb-status";
     renderMe(null);
     try {
-      const r = await apiCall("/leaderboard", null, S.token);
+      let r = null;
+      // Ranks come straight from the arcade realm on Gno.land; the server's board is only the fallback
+      const conf = await getConf().catch(() => ({}));
+      if (conf.onChain && conf.rpc && conf.realm) {
+        try {
+          const top = await root.SkimWallet.topPilots(conf.rpc, conf.realm, 100);
+          const entry = (p) => ({ rank: p.rank, username: p.name || p.address.slice(0, 8) + "…" + p.address.slice(-4), pilot: p.pilot, points: p.points, meters: p.meters, address: p.address });
+          const mine = top.find((p) => p.address === S.address);
+          r = { entries: top.slice(0, 50).map(entry), me: mine ? entry(mine) : { rank: null, username: S.name }, chain: true };
+        } catch (e) { r = null; }
+      }
+      if (!r) r = await apiCall("/leaderboard", null, S.token);
+      $("lbSub").textContent = r.chain ? "ON GNO.LAND · BEST SCORE" : "ALL TIME · BEST SCORE";
+      if (r.chain) $("lbRule").textContent = "Read live from Skimlark's realm on Gno.land. Every entry is a run the referee signed and the pilot's own wallet saved.";
       if (!$("lbPanel").classList.contains("show")) return;
       renderBoard(r);
       renderMe(r.me);

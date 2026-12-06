@@ -71,5 +71,25 @@
     return { hash: (r.data && (r.data.hash || r.data.txHash)) || null };
   }
 
-  root.SkimWallet = { installed, connect, signMessage, submitRun };
+  // Read-only realm query over the chain's RPC (no wallet, no fee). Returns the Gno value as text, e.g. a string's contents.
+  async function query(rpc, expr) {
+    const b64 = btoa(unescape(encodeURIComponent(expr)));
+    const res = await fetch(rpc, { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "abci_query", params: { path: "vm/qeval", data: b64 } }) });
+    const j = await res.json(), rb = j && j.result && j.result.response && j.result.response.ResponseBase;
+    if (!rb || rb.Error) throw new Error("The chain query failed" + (rb && rb.Log ? ": " + rb.Log : ""));
+    const out = decodeURIComponent(escape(atob(rb.Data || "")));
+    const m = /^\(("(?:[^"\\]|\\.)*") string\)$/s.exec(out.trim());
+    return m ? JSON.parse(m[1]) : out;
+  }
+  // The realm's Ranks: [{rank, address, name, pilot, points, meters}]
+  async function topPilots(rpc, realm, n) {
+    const text = await query(rpc, realm + ".Top(" + (n | 0) + ")");
+    return text.split("\n").filter(Boolean).map((l) => {
+      const [rank, address, name, pilot, points, meters] = l.split("|");
+      return { rank: +rank, address, name, pilot, points: +points, meters: +meters };
+    });
+  }
+
+  root.SkimWallet = { installed, connect, signMessage, submitRun, query, topPilots };
 })(typeof self !== "undefined" ? self : this);

@@ -129,6 +129,9 @@ func main(cur realm) {
 	ok(strings.Contains(arcade.BadgesOf(alice), "chain:0:2"), arcade.BadgesOf(alice))
 	ok(strings.Contains(arcade.BadgesOf(bob), "topgun:3:1"), "bob reached #1: "+arcade.BadgesOf(bob))
 	ok(strings.Contains(arcade.BadgesOf(alice), "topgun:3:1"), "alice was #1 before bob: "+arcade.BadgesOf(alice))
+	top := strings.Split(strings.TrimSpace(arcade.Top(10)), "\n")
+	ok(len(top) == 2 && strings.HasPrefix(top[0], "1|"+bob.String()+"|") && strings.HasPrefix(top[1], "2|"+alice.String()+"|"), "Top lists bob then alice: "+arcade.Top(10))
+	ok(len(strings.Split(strings.TrimSpace(arcade.Top(1)), "\n")) == 1, "Top(1) has one line")
 
 	// the page
 	page := arcade.Render("")

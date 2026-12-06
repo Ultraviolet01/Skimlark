@@ -107,7 +107,7 @@ Ticket format: `skimlark:v1:<chainID>:<player>:<runID>:<meters>:<nearMisses>:<pi
    gnokey maketx call -pkgpath "gno.land/r/<your-g1-address>/arcade" -func SetReferee -args <public-hex> \
      -gas-fee 1000000ugnot -gas-wanted 5000000 -chainid <chain-id> -remote https://rpc.latest.testnets.gno.land:443 skimlark
    ```
-5. Set `GNO_CHAIN_ID`, `GNO_REALM`, `GNO_WEB` and `REFEREE_SEED` on Vercel and redeploy.
+5. Set `GNO_CHAIN_ID`, `GNO_REALM`, `GNO_RPC`, `GNO_WEB` and `REFEREE_SEED` on Vercel and redeploy.
 
 **Trust model.** A browser can be tampered with, so the server is still the referee that decides a run was possible.
 The realm adds what a server alone can't: scores nobody can edit later, replay or steal, visible to everyone, that
@@ -121,6 +121,10 @@ tiers: quest families, skill feats (Graze, Ghost, Hairsbreadth), zone explorer a
 milestones (Dec 2026 to Jun 2027), Chain runs and Top Gun (best rank). Query them with `BadgesOf(addr)` and
 `QuestsDoneOf(addr)`, or open the pilot card. Badge thresholds come from `public/js/quests.js`;
 `node scripts/gen-badges.mjs` regenerates `realm/badges_gen.gno` (a test fails if they drift).
+
+### In-game Ranks read from the chain
+With `GNO_RPC` set, the Ranks screen calls the realm's `Top(n)` directly over the chain's RPC (a free, read-only
+query, no wallet needed) and shows "ON GNO.LAND". If the chain can't be reached it falls back to the server's board.
 
 ## Do I need a database?
 Yes, a small one: Upstash Redis keeps sign-in challenges, run sessions (to validate a run before signing it) and the
@@ -142,5 +146,5 @@ CHROME=/path/to/chromium node test/e2e.mjs    # browser test with a stand-in Ade
    `KV_REST_API_URL` and `KV_REST_API_TOKEN`.
 3. **Environment variables** (see `.env.example`):
    - `SESSION_SECRET`: a long random string (secret)
-   - `GNO_CHAIN_ID`, `GNO_REALM`, `GNO_WEB`, `REFEREE_SEED` (secret): see "Deploy the realm"
+   - `GNO_CHAIN_ID`, `GNO_REALM`, `GNO_RPC`, `GNO_WEB`, `REFEREE_SEED` (secret): see "Deploy the realm"
 4. Deploy. Without the Gno settings the game still works, without the Save on-chain button.
