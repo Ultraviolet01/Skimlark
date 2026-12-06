@@ -799,7 +799,7 @@
     btn.disabled = false;
   }
 
-  // After a validated run: one tap sends the server's signed ticket to the arcade realm from the player's own wallet.
+  // After a validated run the save starts by itself (Adena asks the player to approve); the button stays as a retry if they decline. One tap sends the server's signed ticket to the arcade realm from the player's own wallet.
   function offerChain(chain) {
     S.chainTicket = chain;
     const btn = $("chainBtn");
@@ -807,6 +807,7 @@
     btn.disabled = false;
     $("chainBtnLabel").textContent = "Save on-chain";
     btn.style.display = "";
+    if (S.address) saveOnChain();
   }
   async function saveOnChain() {
     const chain = S.chainTicket, btn = $("chainBtn");

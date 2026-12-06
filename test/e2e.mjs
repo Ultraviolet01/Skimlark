@@ -75,13 +75,12 @@ const rank = (await page.locator("#goRank").innerText()).replace(/\n/g, " ");
 ok(/rank 1/.test(rank), "run reached the online Ranks: " + rank);
 // Save on-chain: one tap sends SetName + SubmitRun with the server's ticket from the player's wallet
 await page.waitForSelector("#chainBtn", { state: "visible", timeout: 8000 }); await shot("06b-save-onchain");
-await page.click("#chainBtn");
 await page.waitForFunction(() => /Saved on-chain/.test(document.getElementById("chainBtnLabel").textContent), null, { timeout: 8000 });
 const tx = contracts[0], msgs = (tx && tx.messages) || [];
 const submit = msgs.find((m) => m.value.func === "SubmitRun"), named = msgs.find((m) => m.value.func === "SetName");
 ok(!!submit && submit.type === "/vm.m_call" && submit.value.pkg_path === "gno.land/r/g1test/arcade" && submit.value.caller === wallet.address,
-  "Save on-chain calls SubmitRun on the arcade realm from the player's wallet");
-ok(!!submit && new RegExp("^skimlark:v1:dev:" + wallet.address + ":[0-9a-f]{32}:\\d+:\\d+:ace$").test(submit.value.args[0]) && /^[0-9a-f]{128}$/.test(submit.value.args[1]),
+  "the run saves on-chain by itself: SubmitRun on the arcade realm from the player's wallet");
+ok(!!submit && new RegExp("^skimlark:v2:dev:" + wallet.address + ":[0-9a-f]{32}:\\d+:\\d+:ace:\\d+:\\d+:\\d+:\\d+:[0-9,-]+:[a-z0-9.,-]+$").test(submit.value.args[0]) && /^[0-9a-f]{128}$/.test(submit.value.args[1]),
   "the ticket names this wallet, the run and the pilot, with a referee signature: " + (submit && submit.value.args[0]));
 ok(!!named && /^Smoke_/.test(named.value.args[0]), "the first save also puts the pilot name on-chain");
 ok(/pilot card/.test(await page.locator("#endHint").innerText()), "links to the pilot's on-chain card"); await shot("06c-saved-onchain");

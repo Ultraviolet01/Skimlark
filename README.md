@@ -31,7 +31,7 @@ flowchart LR
     Game -- "2. sign in, start run, finish run" --> Api
     Api <-->|"saves and reads"| Redis
     Api -- "3. points, rank, signed ticket" --> Game
-    Game -- "4. Save on-chain" --> Adena
+    Game -- "4. Auto-save on-chain" --> Adena
     Adena -- "5. SubmitRun(ticket)" --> Realm
 ```
 
@@ -72,7 +72,7 @@ No passwords and no Google: the wallet is the account.
 
 ## On-chain Ranks (the Gno realm)
 `realm/` is the `arcade` realm. After a validated run the server returns a ticket signed with its ed25519
-**referee** key; **Save on-chain** sends it from the player's own wallet (`DoContract`: `SubmitRun`, plus `SetName`
+**referee** key; right after the run the game asks Adena to send it from the player's own wallet (`DoContract`: `SubmitRun`, plus `SetName`
 the first time). The realm:
 
 | Checks | Stops |
@@ -112,6 +112,19 @@ Ticket format: `skimlark:v1:<chainID>:<player>:<runID>:<meters>:<nearMisses>:<pi
 **Trust model.** A browser can be tampered with, so the server is still the referee that decides a run was possible.
 The realm adds what a server alone can't: scores nobody can edit later, replay or steal, visible to everyone, that
 outlive the server. If the referee key leaks, the admin pauses submissions and rotates it.
+
+
+### Season quests and badges on-chain
+Tickets are `skimlark:v2` and also carry the run's zone, lives used, day, quest streak, the last 7 played days and
+the quests finished in them. The realm stores each quest once per pilot and keeps 26 badges with Bronze to Platinum
+tiers: quest families, skill feats (Graze, Ghost, Hairsbreadth), zone explorer and looper, monthly and full-season
+milestones (Dec 2026 to Jun 2027), Chain runs and Top Gun (best rank). Query them with `BadgesOf(addr)` and
+`QuestsDoneOf(addr)`, or open the pilot card. Badge thresholds come from `public/js/quests.js`;
+`node scripts/gen-badges.mjs` regenerates `realm/badges_gen.gno` (a test fails if they drift).
+
+## Do I need a database?
+Yes, a small one: Upstash Redis keeps sign-in challenges, run sessions (to validate a run before signing it) and the
+off-chain board for players who don't save. Everything that counts as proof (scores, quests, badges, ranks) is in the realm.
 
 ## Run locally
 ```

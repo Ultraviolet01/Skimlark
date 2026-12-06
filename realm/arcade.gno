@@ -24,7 +24,7 @@ const (
 	NearMissPoints = 50       // points per near miss, same as the game
 	MaxMeters      = 10000000 // sanity ceiling for one run
 	BoardSize      = 50       // rows shown on the Ranks
-	ticketPrefix   = "skimlark:v1"
+	ticketPrefix   = "skimlark:v2"
 )
 
 // Pilot is one player's on-chain record.
@@ -40,6 +40,12 @@ type Pilot struct {
 	BestStreak int
 	LastDay    int64 // UTC day number of the last run
 	LastPilot  string
+
+	// Season quests and badges
+	Quests   *avl.Tree // quest id -> badge family, each counted once
+	Days     *avl.Tree // UTC day number -> true, days flown
+	Values   *avl.Tree // badge id -> the value its tier is worked out from
+	BestRank int       // best position ever reached on these Ranks (1 is top), 0 if never ranked
 }
 
 // InitialAdmin can set the referee key and pause submissions.
@@ -54,7 +60,7 @@ var (
 	names  = avl.NewTree() // lowercase name -> address
 	board  = avl.NewTree() // boardKey(points, addr) -> address, ascending
 	used   = avl.NewTree() // run id -> true, to stop replays
-	total  = struct{ Runs, Meters int }{}
+	total  = struct{ Runs, Meters, Quests int }{}
 	paused bool
 )
 
@@ -169,12 +175,23 @@ func SubmitRun(cur realm, ticket, sigHex string) int {
 	total.Runs++
 	total.Meters += t.meters
 
+	// Season quests and badges
+	p.recordDays(append(t.days, t.day))
+	newQuests := p.recordQuests(t.quests)
+	p.raise("streak", t.questStreak)
+	p.recordFeats(t.meters, t.nearMisses, t.livesUsed, t.zone)
+	if r := RankOf(caller); r > 0 && (p.BestRank == 0 || r < p.BestRank) {
+		p.BestRank = r
+	}
+	total.Quests += newQuests
+
 	chain.Emit("Run",
 		"pilot", caller.String(),
 		"run", t.runID,
 		"meters", strconv.Itoa(t.meters),
 		"nearMisses", strconv.Itoa(t.nearMisses),
 		"points", strconv.Itoa(points),
+		"quests", strconv.Itoa(newQuests),
 	)
 	return points
 }
@@ -226,25 +243,34 @@ func Admin() address { return admin }
 
 // ---------------------------------------------------------------- helpers
 
+type questDone struct{ id, family string }
+
 type ticketData struct {
-	chainID    string
-	player     address
-	runID      string
-	meters     int
-	nearMisses int
-	pilot      string
+	chainID     string
+	player      address
+	runID       string
+	meters      int
+	nearMisses  int
+	pilot       string
+	livesUsed   int
+	zone        int
+	day         int
+	questStreak int
+	days        []int
+	quests      []questDone
 }
 
-// Ticket format, signed by the referee:
+// Ticket format (v2), signed by the referee:
 //
-//	skimlark:v1:<chainID>:<player address>:<runID>:<meters>:<nearMisses>:<pilot>
+//	skimlark:v2:<chainID>:<player>:<runID>:<meters>:<nearMisses>:<pilot>:<livesUsed>:<zone>:<day>:<questStreak>:<days>:<quests>
+//
+// days: comma-separated UTC day numbers flown in the last week ("-" for none).
+// quests: comma-separated <questID>.<family> completed in the last week ("-" for none).
 func parseTicket(s string) ticketData {
 	parts := strings.Split(s, ":")
-	if len(parts) != 8 || parts[0]+":"+parts[1] != ticketPrefix {
+	if len(parts) != 14 || parts[0]+":"+parts[1] != ticketPrefix {
 		panic("malformed ticket")
 	}
-	meters := atoiRange(parts[5], 0, MaxMeters, "meters")
-	near := atoiRange(parts[6], 0, MaxMeters, "near misses")
 	runID := parts[4]
 	if len(runID) < 8 || len(runID) > 64 || !isWord(runID) {
 		panic("bad run id")
@@ -253,7 +279,44 @@ func parseTicket(s string) ticketData {
 	if len(pilot) == 0 || len(pilot) > 16 || !isWord(pilot) {
 		panic("bad pilot")
 	}
-	return ticketData{parts[2], address(parts[3]), runID, meters, near, pilot}
+	t := ticketData{
+		chainID:     parts[2],
+		player:      address(parts[3]),
+		runID:       runID,
+		meters:      atoiRange(parts[5], 0, MaxMeters, "meters"),
+		nearMisses:  atoiRange(parts[6], 0, MaxMeters, "near misses"),
+		pilot:       pilot,
+		livesUsed:   atoiRange(parts[8], 0, 99, "lives"),
+		zone:        atoiRange(parts[9], 1, 1000, "zone"),
+		day:         atoiRange(parts[10], 0, 1000000, "day"),
+		questStreak: atoiRange(parts[11], 0, 100000, "streak"),
+	}
+	if parts[12] != "-" {
+		for _, d := range strings.Split(parts[12], ",") {
+			n := atoiRange(d, 0, 1000000, "days")
+			if n > t.day || n <= t.day-7 {
+				panic("bad days")
+			}
+			t.days = append(t.days, n)
+		}
+		if len(t.days) > 7 {
+			panic("bad days")
+		}
+	}
+	if parts[13] != "-" {
+		list := strings.Split(parts[13], ",")
+		if len(list) > 40 {
+			panic("too many quests")
+		}
+		for _, q := range list {
+			dot := strings.LastIndex(q, ".")
+			if dot < 3 || dot > 40 || !isWord(q[:dot]) || !isWord(q[dot+1:]) {
+				panic("bad quest")
+			}
+			t.quests = append(t.quests, questDone{q[:dot], q[dot+1:]})
+		}
+	}
+	return t
 }
 
 func atoiRange(s string, lo, hi int, what string) int {

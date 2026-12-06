@@ -123,6 +123,40 @@
     dedicated: { name: "Dedicated", desc: "Complete daily quests, week after week", glyph: "calendar", color: "#ff5d73" },
   };
   const COLOR = { streak: "#ff7a3d" };
+
+  // More badges, beyond the quest families. Each has its own tier steps (Bronze, Silver, Gold, Platinum) and a kind:
+  //   best   - the best a single run has done (record { best })
+  //   month  - days flown in one calendar month of the season (record { count })
+  //   season - months of the season flown in (record { count })
+  //   chain  - kept only on Gno.land by the arcade realm; the game reads it from the chain
+  // `lower`: a smaller number is better (a rank).
+  const ZONE_NAMES = ["Outer Space", "Asteroid Belt", "Galactic Drift", "Deep Space", "Milky Way"];
+  const EXTRA = {
+    graze: { kind: "best", name: "Grazer", desc: "Most near misses in a single run", glyph: "graze", color: "#3fd0c9", steps: [10, 25, 45, 70], unit: "near misses in one run" },
+    ghost: { kind: "best", name: "Ghost Run", desc: "Fly far in one run without using a life", glyph: "ghost", color: "#c9d6ff", steps: [1500, 4000, 8000, 15000], unit: "m in one run without a life" },
+    hairs: { kind: "best", name: "Hairsbreadth", desc: "Near misses per 1,000 m, in a run of at least 1,000 m", glyph: "needle", color: "#ff7ab6", steps: [10, 15, 20, 30], unit: "near misses per 1,000 m" },
+    explorer: { kind: "best", name: "Explorer", desc: "Reach new zones: Asteroid Belt, Galactic Drift, Deep Space, Milky Way", glyph: "planet", color: "#9b8cff", steps: [2, 3, 4, 5], unit: "zone" },
+    looper: { kind: "best", name: "Loop the Loop", desc: "Fly past the Milky Way and round the zones again, in one run", glyph: "loop", color: "#ff9a3c", steps: [6, 7, 8, 10], unit: "zones in one run" },
+    season: { kind: "season", name: "Full Season", desc: "Fly in every month of the season, December to June", glyph: "trophy", color: "#ffcf4d", steps: [2, 4, 6, 7], unit: "months flown" },
+    chain: { kind: "chain", name: "On-chain Pilot", desc: "Save runs on Gno.land", glyph: "link", color: "#5ef0c0", steps: [1, 10, 50, 100], unit: "runs saved on-chain" },
+    topgun: { kind: "chain", name: "Top Gun", desc: "Climb the on-chain Ranks", glyph: "crown", color: "#ffd24d", steps: [50, 25, 10, 1], lower: true, unit: "best on-chain rank" },
+  };
+  // One badge for each month of the season: days flown that month. Steps scale with the days the season has in it.
+  const MONTH_NAMES = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+  const monthOfDay = (day) => new Date(day * 86400000).toISOString().slice(0, 7);   // "2026-12"
+  const MONTHS = (() => {
+    const out = {};
+    for (let d = QUEST_START_DAY; d < QUEST_START_DAY + QUEST_DAYS; d++) { const m = monthOfDay(d); out[m] = (out[m] || 0) + 1; }
+    return Object.keys(out).map((m) => {
+      const n = out[m], s1 = Math.max(2, Math.round(n * 0.2)), s2 = Math.max(s1 + 1, Math.round(n * 0.5)), s3 = Math.max(s2 + 1, Math.round(n * 0.8));
+      return { id: "m" + m.replace("-", ""), month: m, days: n, steps: [1, s1, s2, s3] };
+    });
+  })();
+  MONTHS.forEach((m) => {
+    const [y, mo] = m.month.split("-").map(Number);
+    EXTRA[m.id] = { kind: "month", name: MONTH_NAMES[mo - 1] + " " + y, desc: "Fly on different days in " + MONTH_NAMES[mo - 1] + " " + y + " (" + m.days + " days of the season)",
+      glyph: "calendar", color: "#ff5d73", steps: m.steps, unit: "days flown that month", month: m.month };
+  });
   const TIERS = [
     { id: "bronze", name: "Bronze", metal: "#d08a4e", shape: "circle" },
     { id: "silver", name: "Silver", metal: "#d6dde9", shape: "shield" },
@@ -152,6 +186,13 @@
     calendar: "M4 6h16v14H4zM4 10h16M8 3v5M16 3v5M8 14h3",
     clock: "M12 3a9 9 0 1 1 0 18a9 9 0 1 1 0-18M12 7v5l3.5 2",
     flame: "M12 3c.5 4 5 6 5 11a5 5 0 0 1-10 0c0-3 2-4.5 2-6.5 1.2 1 2 2.2 2 3.5 1.5-2.5 1-5.5 1-8z",
+    graze: "M4 18c5-1 9-5 11-11M9 19c4-1 8-4 10-9M17 4a2 2 0 1 1 0 .01",
+    ghost: "M6 20V11a6 6 0 0 1 12 0v9l-2-2-2 2-2-2-2 2-2-2zM9.5 11h.01M14.5 11h.01",
+    needle: "M4 20L18 6M15 4l5 5M6 14l4 4",
+    loop: "M12 5a7 7 0 1 1-6.3 4M5 4v5h5",
+    trophy: "M7 4h10v4a5 5 0 0 1-10 0zM7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4M12 13v4M8 20h8M9 17h6",
+    link: "M10 14a4 4 0 0 0 5.66 0l3-3a4 4 0 0 0-5.66-5.66l-1 1M14 10a4 4 0 0 0-5.66 0l-3 3a4 4 0 0 0 5.66 5.66l1-1",
+    crown: "M4 18h16M5 16L4 7l5 4 3-6 3 6 5-4-1 9z",
   };
   const star = (() => {   // 8-point star
     const pts = [];
@@ -174,15 +215,19 @@
   function badgeFor(id) {
     if (id === "streak") return { id, name: "Streak", desc: "Days in a row with all 3 dailies done and 4 minutes flown", color: COLOR.streak, glyph: "flame", kind: "streak" };
     const f = FAMILY[id];
-    return f ? { id, name: f.name, desc: f.desc, color: f.color, glyph: f.glyph, kind: "family" } : null;
+    if (f) return { id, name: f.name, desc: f.desc, color: f.color, glyph: f.glyph, kind: "family" };
+    const e = EXTRA[id];
+    return e ? { id, name: e.name, desc: e.desc, color: e.color, glyph: e.glyph, kind: e.kind, unit: e.unit, lower: !!e.lower } : null;
   }
-  function allBadges() { return Object.keys(FAMILY).map(badgeFor).concat([badgeFor("streak")]); }
+  function allBadges() { return Object.keys(FAMILY).map(badgeFor).concat([badgeFor("streak")], Object.keys(EXTRA).map(badgeFor)); }
 
   // A badge's stored record: { count } for a quest family, { best } for the streak. Returns the tier index (0-3), or -1.
-  const tierSteps = id => (id === "streak" ? STREAK_TIER_AT : FAMILY_TIER_AT[id] || [1, 5, 15, 40]);
-  const tierValue = (id, rec) => (rec ? (id === "streak" ? rec.best : rec.count) || 0 : 0);
+  const tierSteps = id => (id === "streak" ? STREAK_TIER_AT : EXTRA[id] ? EXTRA[id].steps : FAMILY_TIER_AT[id] || [1, 5, 15, 40]);
+  const usesBest = id => id === "streak" || (EXTRA[id] && (EXTRA[id].kind === "best" || EXTRA[id].kind === "chain"));
+  const tierValue = (id, rec) => (rec ? (usesBest(id) ? rec.best : rec.count) || 0 : 0);
   function tierIndex(id, rec) {
     const v = tierValue(id, rec);
+    if (EXTRA[id] && EXTRA[id].lower) return v > 0 ? tierSteps(id).filter(n => v <= n).length - 1 : -1;
     return tierSteps(id).filter(n => v >= n).length - 1;
   }
   // What the next tier needs, e.g. { tier: TIERS[1], at: 5, have: 3 }, or null at Platinum
@@ -219,6 +264,7 @@
     return {
       meters,
       zone: Traits.zoneAt(meters, cfg).number,
+      livesUsed: Math.max(0, Math.floor(run.livesUsed || 0)),
       stardust: Math.max(0, Math.floor(run.stardust || 0)),
       powerups: Math.max(0, Math.floor(run.powerups || 0)),
       horns: Math.max(0, Math.floor(run.horns || 0)),
@@ -287,6 +333,20 @@
       if (before < 0 && after >= 0) newlyOwned.push(id);
     };
     completed.forEach(id => award(ALL[id].badge, r => Object.assign(r, { count: (r.count || 0) + 1 })));
+    // Skill feats and zones: the best a single run has done
+    const feats = runFeats(stats);
+    Object.keys(feats).forEach(id => { if (feats[id] > ((badges[id] && badges[id].best) || 0)) award(id, r => Object.assign(r, { best: feats[id] })); });
+    // Season: days flown per month, and months flown
+    const mid = monthBadge(day), days = (rec.days || []).filter(d => d > day - 7);
+    if (!days.includes(day)) {
+      days.push(day);
+      if (mid) {
+        award(mid, r => Object.assign(r, { count: (r.count || 0) + 1 }));
+        if (badges[mid].count === 1) award("season", r => Object.assign(r, { count: (r.count || 0) + 1 }));
+      }
+    }
+    // Recent quest completions (7 days), so the next run saved on-chain can carry them even if some runs weren't saved
+    const recent = (rec.recent || []).filter(e => e.d > day - 7).concat(completed.map(id => ({ q: id, f: ALL[id].badge, d: day })));
     // The streak grows once per day, on the run that makes the day count (3 dailies + 4 minutes flown)
     let streak = rec.streak, streakDay = null, livesEarned = 0, lives = rec.lives || 0;
     if (dayCounts(state) && !(streak && streak.lastDay === day)) {
@@ -297,10 +357,28 @@
       lives += livesEarned;
     }
     return {
-      rec: { quest: state, badges, streak, log: logDay(rec.log, day, state), lives },
+      rec: { quest: state, badges, streak, log: logDay(rec.log, day, state), lives, days, recent },
       result: { completed, badges: tierUps, streak: currentStreak(streak, t), today: state.done.length, playMsToday: state.playMs, streakDay, livesEarned },
       newlyOwned,
     };
+  }
+
+  // What one run did toward the skill and zone badges
+  function runFeats(st) {
+    const m = st.meters || 0, nm = st.nearMisses || 0;
+    return {
+      graze: nm,
+      ghost: st.livesUsed ? 0 : m,
+      hairs: m >= 1000 ? Math.floor((nm * 1000) / m) : 0,
+      explorer: Math.min(st.zone || 1, 5),
+      looper: (st.zone || 1) > 5 ? st.zone : 0,
+    };
+  }
+  // The month badge for a day, if that day is in the season
+  function monthBadge(day) {
+    if (day < QUEST_START_DAY || day >= QUEST_START_DAY + QUEST_DAYS) return null;
+    const id = "m" + monthOfDay(day).replace("-", "");
+    return EXTRA[id] ? id : null;
   }
 
   // A badge with its look, record and tier
@@ -345,7 +423,7 @@
   // A streak is broken if yesterday's dailies weren't all done
   const currentStreak = (s, t) => (s && s.lastDay != null && s.lastDay >= dayNumber(t) - 1 ? s.count : 0);
 
-  return { POOL, QUEST_START_DAY, QUEST_DAYS, QUEST_WEEKS, FAMILY, FAMILY_TIER_AT, tierSteps, STREAKS, STREAK_PLAY_MS, STREAK_BLOCK, streakLives, nextStreakLives, dayCounts, ALL, TIERS, STREAK_TIER_AT, GLYPH_PATHS, SHAPE_PATHS,
+  return { EXTRA, MONTHS, ZONE_NAMES, runFeats, monthBadge, monthOfDay, POOL, QUEST_START_DAY, QUEST_DAYS, QUEST_WEEKS, FAMILY, FAMILY_TIER_AT, tierSteps, STREAKS, STREAK_PLAY_MS, STREAK_BLOCK, streakLives, nextStreakLives, dayCounts, ALL, TIERS, STREAK_TIER_AT, GLYPH_PATHS, SHAPE_PATHS,
     badgeFor, allBadges, tierIndex, nextTier, rarity, dayNumber, weekNumber, nextDayAt, nextWeekAt,
     dailyFor, weeklyFor, runStats, applyRun, bumpStreak, logDay, currentStreak, progressRun, badgeView, questView };
 });

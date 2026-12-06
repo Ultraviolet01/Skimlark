@@ -170,7 +170,14 @@ export function createApp({ store, secret, now = Date.now, env = process.env }) 
     // A ticket the player can submit from their own wallet to the arcade realm, which checks this signature on-chain
     let chain = null;
     if (referee && REALM && meters > 0) {
-      chain = { realm: REALM, ...signTicket(referee, { chainId: CHAIN_ID, player: id, runId: runKey.slice(5), meters, nearMisses: run.nearMisses, pilot: r.p }) };
+      const day = Quests.dayNumber(now());
+      chain = { realm: REALM, ...signTicket(referee, {
+        chainId: CHAIN_ID, player: id, runId: runKey.slice(5), meters, nearMisses: run.nearMisses, pilot: r.p,
+        livesUsed: run.livesUsed, zone: Traits.zoneAt(meters).number, day,
+        questStreak: Quests.currentStreak(qrec.streak, now()),
+        days: qrec.days || [day],
+        quests: (qrec.recent || []).map((e) => ({ id: e.q, family: e.f })),
+      }) };
     }
     return { status: "validated", meters, points, nearMisses: run.nearMisses, rank, best: rec.best, quests: { result: earned, rec: qrec }, chain };
   }

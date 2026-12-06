@@ -14,18 +14,18 @@ import (
 const (
 	refKey = "d04ab232742bb4ab3a1368bd4615e4e6d0224ab71a016baf8520a332c9778737"
 
-	tA1         = "skimlark:v1:dev:g1v9kxjcm9ta047h6lta047h6lta047h6lzd40gh:run-alice-1:1200:4:rookie"
-	sA1         = "b4816a9d6de641bab16c4b01d5ff2c5d8691909775b1e5da82e40071bea3c35ce7106052155fb9be6556a2415b5d456d8a92c75a750ef427ba799d9fd87fce01"
-	tA2         = "skimlark:v1:dev:g1v9kxjcm9ta047h6lta047h6lta047h6lzd40gh:run-alice-2:900:1:ace"
-	sA2         = "1598b6b8a7759e2ee6a17185b63d2ab4027b69e4b0c37879f5e7b9967796805fd013e83bbe614c3d866809a216224d835a19755f93b604a208790bf2e2b5c403"
-	tB1         = "skimlark:v1:dev:g1vfhkyh6lta047h6lta047h6lta047h6l03vdhu:run-bob-0001:3000:10:blaster"
-	sB1         = "8fc190a2e47681055c10ba7e30b21135bb687294e325f84b3d59a517a8a5bb321b47a0b46d61b45f47aa8402d35eca0dba8d7d3b6744a185b9a7d9b6198cda05"
-	tOtherChain = "skimlark:v1:test11:g1v9kxjcm9ta047h6lta047h6lta047h6lzd40gh:run-alice-x:500:0:ace"
-	sOtherChain = "8dc1dbde29f0bc0e3cb893604b7ed510691e7d8cc1880ae63b1cc4f4175574cab4cd0f73cd7acd7dbfe66b0cbad8e13b43ab1b95b7dccf77d843849d33a73b06"
-	tTooNear    = "skimlark:v1:dev:g1v9kxjcm9ta047h6lta047h6lta047h6lzd40gh:run-alice-3:10:50:ace"
-	sTooNear    = "04af9a5088b680ee7a96d18ca54e53afec5cf603721f5f869f9da7518164a31d97eaaeaa53ad16d484a996ed62e7d78fcf1a92ebc91f10fffc115ee012a7530f"
-	tForged     = "skimlark:v1:dev:g1v9kxjcm9ta047h6lta047h6lta047h6lzd40gh:run-forged1:99999:0:ace"
-	sForged     = "e58df6b7ad23fa8927d44411494254ac2176cc6907e02c333e55b2e5011ec574a558a5b34b8e5980f61d8f3616e31860a7f989b259c89ea8fd9d89dad4293f0e"
+	tA1         = "skimlark:v2:dev:g1v9kxjcm9ta047h6lta047h6lta047h6lzd40gh:run-alice-1:1200:4:rookie:0:1:20794:1:20794:e-fly-800.flyer,e-near-2.swoosh"
+	sA1         = "25f18db588fdfe1020f8d5d9cf1742c9eea4222afc95823240aae3c34c92c9a62f4273ca1a5a2faadd56dc2cd20bef7eab7c2adf014f1b0dd38b84dad96ad002"
+	tA2         = "skimlark:v2:dev:g1v9kxjcm9ta047h6lta047h6lta047h6lzd40gh:run-alice-2:900:1:ace:1:1:20795:2:20794,20795:e-fly-800.flyer,e-near-2.swoosh,e-fly-900.flyer"
+	sA2         = "9fde0a84301963fdb920cbbed9ad4c5139b0405da1061b259663ad652f26cf5cb539e59c05e058362a291f2c64ed5a79c0a62ff0fae99ee169b381ee8c3e7109"
+	tB1         = "skimlark:v2:dev:g1vfhkyh6lta047h6lta047h6lta047h6l03vdhu:run-bob-0001:3000:10:blaster:0:1:20794:0:20794:-"
+	sB1         = "96904d40654e3d04f634bcb05bf9f70d92a68aa9c72ef5d508c6acc4cd34fd648399e70453dbfae9546c4d32d0d1d9ed48ea2df9e12bb0c02fdfa9b6a3c9d90d"
+	tOtherChain = "skimlark:v2:test11:g1v9kxjcm9ta047h6lta047h6lta047h6lzd40gh:run-alice-x:500:0:ace:0:1:20794:0:-:-"
+	sOtherChain = "8fc153d9b58e21ffd66574196ead857cd2be26bde95294e368ddcfbb6deb1d08d40676936c9c32abc8711e2cce13b4223fddbbfff28e09c7711b469775821003"
+	tTooNear    = "skimlark:v2:dev:g1v9kxjcm9ta047h6lta047h6lta047h6lzd40gh:run-alice-3:10:50:ace:0:1:20794:0:-:-"
+	sTooNear    = "dd55f920ecaf1c5e368984ebd0cb70828c461b23e0bcf4846aee5365251ae7ad5b90668b91429776293c58ce13b9ced12e1354490e73723844e677cc32fb8301"
+	tForged     = "skimlark:v2:dev:g1v9kxjcm9ta047h6lta047h6lta047h6lzd40gh:run-forged1:99999:0:ace:0:1:20794:0:-:-"
+	sForged     = "128fd117852ca06b11fb7981bce2d4bd0d2893bd3204f9fac0ebb40696e9d5e74cd05ee66533642c337f9352f4b0d7f129b3ca56326d2b4a308560c7efae4a00"
 )
 
 var (
@@ -119,6 +119,17 @@ func main(cur realm) {
 	testing.SetRealm(testing.NewUserRealm(boss))
 	arcade.SetPaused(cross(cur), false)
 
+	// season quests and badges: quests counted once even when a later ticket repeats them
+	eq(3, arcade.QuestsDoneOf(alice))
+	eq(0, arcade.QuestsDoneOf(bob))
+	ok(strings.Contains(arcade.BadgesOf(alice), "flyer:0:2"), "two flyer quests: "+arcade.BadgesOf(alice))
+	ok(strings.Contains(arcade.BadgesOf(alice), "swoosh:0:1"), arcade.BadgesOf(alice))
+	ok(!strings.Contains(arcade.BadgesOf(alice), "explorer:"), "explorer starts at the Asteroid Belt: "+arcade.BadgesOf(alice))
+	ok(strings.Contains(arcade.BadgesOf(alice), "m202612:0:2"), "two December days: "+arcade.BadgesOf(alice))
+	ok(strings.Contains(arcade.BadgesOf(alice), "chain:0:2"), arcade.BadgesOf(alice))
+	ok(strings.Contains(arcade.BadgesOf(bob), "topgun:3:1"), "bob reached #1: "+arcade.BadgesOf(bob))
+	ok(strings.Contains(arcade.BadgesOf(alice), "topgun:3:1"), "alice was #1 before bob: "+arcade.BadgesOf(alice))
+
 	// the page
 	page := arcade.Render("")
 	ok(strings.Contains(page, "| 1 | [Comet](./arcade:pilot/"+bob.String()+") | 3500 | 3000 m | 1 | Silver |"), page)
@@ -128,6 +139,9 @@ func main(cur realm) {
 	ok(strings.Contains(card, "# Comet_2"), card)
 	ok(strings.Contains(card, "| Rank | #2 |"), card)
 	ok(strings.Contains(card, "**Bronze** badge"), card)
+	ok(strings.Contains(card, "| Season quests | 3 |"), card)
+	ok(strings.Contains(card, "| Long Hauler | Bronze | 2 |"), card)
+	ok(strings.Contains(card, "| December 2026 | Bronze | 2 |"), card)
 	ok(strings.Contains(arcade.Render("pilot/"+boss.String()), "Unknown pilot"))
 
 	println("failures:", failures)

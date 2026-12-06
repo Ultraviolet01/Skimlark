@@ -66,7 +66,9 @@ test("on-chain: a validated run comes back with a ticket the arcade realm can ve
   const f = (await call("POST", "/api/run/finish", { runId, meters: 300, durationMs: 29_000, nearMisses: 2 }, p.token)).body;
   assert.equal(f.status, "validated");
   const parts = f.chain.ticket.split(":");
-  assert.deepEqual([parts[0], parts[1], parts[2], parts[3], parts[5], parts[6], parts[7]], ["skimlark", "v1", "dev", p.address, "300", "2", "ace"]);
+  assert.equal(parts.length, 14);
+  assert.deepEqual([parts[0], parts[1], parts[2], parts[3], parts[5], parts[6], parts[7], parts[8], parts[9]], ["skimlark", "v2", "dev", p.address, "300", "2", "ace", "0", "1"]);
+  assert.equal(parts[12], parts[10]);   // the days flown this week: just today
   assert.match(parts[4], /^[0-9a-f]{32}$/);
   assert.equal(f.chain.realm, "gno.land/r/g1x/arcade");
   const pub = Buffer.from(refereeFromSeed(seed).publicHex, "hex");

@@ -16,8 +16,8 @@ var tiers = []struct {
 	{"Bronze", 1000},
 }
 
-// Badge returns a player's tier for their best run, or "" if none yet.
-func Badge(points int) string {
+// ScoreBadge returns the tier of a pilot's best run (by points), or "" if none yet.
+func ScoreBadge(points int) string {
 	for _, t := range tiers {
 		if points >= t.Points {
 			return t.Name
@@ -39,7 +39,7 @@ func renderBoard() string {
 	b.WriteString("# Skimlark Ranks\n\n")
 	b.WriteString("Fly through five zones, dodge close for +50, and every run you submit is recorded here, verified on-chain.\n\n")
 	b.WriteString("**" + strconv.Itoa(pilots.Size()) + "** pilots · **" + strconv.Itoa(total.Runs) + "** runs · **" +
-		strconv.Itoa(total.Meters) + "** metres flown\n\n")
+		strconv.Itoa(total.Meters) + "** metres flown · **" + strconv.Itoa(total.Quests) + "** season quests completed\n\n")
 	if paused {
 		b.WriteString("> Submissions are paused right now.\n\n")
 	}
@@ -53,7 +53,7 @@ func renderBoard() string {
 		i++
 		p := get(v.(address))
 		b.WriteString("| " + strconv.Itoa(i) + " | " + pilotLink(p) + " | " + strconv.Itoa(p.Best) + " | " +
-			strconv.Itoa(p.BestMeters) + " m | " + strconv.Itoa(p.Streak) + " | " + Badge(p.Best) + " |\n")
+			strconv.Itoa(p.BestMeters) + " m | " + strconv.Itoa(p.Streak) + " | " + ScoreBadge(p.Best) + " |\n")
 		return i >= BoardSize
 	})
 	return b.String()
@@ -66,7 +66,7 @@ func renderPilot(addr address) string {
 	}
 	var b strings.Builder
 	b.WriteString("# " + displayName(p) + "\n\n")
-	if badge := Badge(p.Best); badge != "" {
+	if badge := ScoreBadge(p.Best); badge != "" {
 		b.WriteString("**" + badge + "** badge\n\n")
 	}
 	rank := "unranked"
@@ -75,6 +75,9 @@ func renderPilot(addr address) string {
 	}
 	b.WriteString("| | |\n|---|---|\n")
 	b.WriteString("| Rank | " + rank + " |\n")
+	if p.BestRank > 0 {
+		b.WriteString("| Best rank ever | #" + strconv.Itoa(p.BestRank) + " |\n")
+	}
 	b.WriteString("| Best run | " + strconv.Itoa(p.Best) + " points (" + strconv.Itoa(p.BestMeters) + " m) |\n")
 	b.WriteString("| Runs | " + strconv.Itoa(p.Runs) + " |\n")
 	b.WriteString("| Total distance | " + strconv.Itoa(p.Meters) + " m |\n")
@@ -82,6 +85,15 @@ func renderPilot(addr address) string {
 	b.WriteString("| Streak | " + strconv.Itoa(p.Streak) + " days (best " + strconv.Itoa(p.BestStreak) + ") |\n")
 	if p.LastPilot != "" {
 		b.WriteString("| Last ship | " + p.LastPilot + " |\n")
+	}
+	if p.Quests != nil {
+		b.WriteString("| Season quests | " + strconv.Itoa(p.Quests.Size()) + " |\n")
+	}
+	if list := BadgesFor(p); len(list) > 0 {
+		b.WriteString("\n## Badges (" + strconv.Itoa(len(list)) + ")\n\n| Badge | Tier | Value |\n|---|---|---|\n")
+		for _, bd := range list {
+			b.WriteString("| " + bd.Name + " | " + TierNames[bd.Tier] + " | " + strconv.Itoa(bd.Value) + " |\n")
+		}
 	}
 	b.WriteString("\nAddress: `" + addr.String() + "`\n\n[Back to the Ranks](./arcade)\n")
 	return b.String()
