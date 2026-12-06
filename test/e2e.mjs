@@ -40,7 +40,7 @@ await page.waitForSelector("#pilotPick .pilot-card", { timeout: 20000 });
 await page.waitForTimeout(1500); await shot("01-home");
 ok((await page.locator(".pilot-card").count()) === 3, "home shows 3 pilots");
 ok(!(await page.locator("text=/NFT|practice|laser/i").count()), "no NFT / practice / laser wording on home");
-ok(await page.locator("#playBtn").isVisible(), "PLAY is open to everyone");
+ok(/CONNECT & PLAY/.test(await page.locator("#playBtn").innerText()), "PLAY asks for a wallet first: " + await page.locator("#playBtn").innerText());
 for (const id of ["blaster", "ace", "rookie"]) { await page.click(`.pilot-card[data-pilot="${id}"]`); ok((await page.locator(`.pilot-card[data-pilot="${id}"].on`).count()) === 1, "can pick " + id); }
 await page.click('.pilot-card[data-pilot="ace"]');
 

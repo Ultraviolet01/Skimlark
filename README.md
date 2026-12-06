@@ -33,8 +33,8 @@ checks each run itself and keeps the public Ranks, pilot cards, quests and 26 ba
 | Name without the "Gno" prefix | Skimlark |
 
 ## How to play (2 minutes)
-1. Open **https://skimlark.vercel.app**, pick a pilot (Rookie, Blaster or Ace) and press **PLAY**. Anyone can play
-   without a wallet.
+1. Open **https://skimlark.vercel.app**, pick a pilot (Rookie, Blaster or Ace) and press **CONNECT & PLAY**. A wallet
+   is needed to fly, because every run is saved on-chain.
 2. Steer with the mouse, touch or arrow keys. Dodge asteroids and debris; the speed keeps rising.
    - **1 metre = 1 point**, and every **near miss** (scraping past a rock) is **+50**.
    - **Stardust**: every 100 is an extra life. **Power-ups**: Dash, Magnet, Slow-mo, Nova, Radar, Mystery box.

@@ -990,3 +990,5 @@ body.game-over #dist, body.game-over #distM, body.game-over #score { visibility:
 /* Adena wallet + on-chain links */
 .status a, .end-hint a { color: var(--accent, #ffb84a); font-weight: 600; }
 #chainBtn.done, #chainBtn.done:disabled { opacity: 1; border-color: #4fd18b; color: #4fd18b; }
+/* Not connected yet: PLAY reads "CONNECT & PLAY", so the label shrinks to fit */
+.play.needs-wallet .play-label { font-size: 0.56em; letter-spacing: 1px; }

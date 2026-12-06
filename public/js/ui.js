@@ -357,7 +357,9 @@
     if (!S.connecting && !S.chipFlash) $("pilotChipText").textContent = S.name || (S.token ? "Set pilot name" : "Connect");
     $("pilotChip").classList.toggle("signin", !S.token);
     $("pilotDot").classList.toggle("on", !!S.name);
-    $("keyHint").textContent = "Press SPACE to play  ·  ← → to change pilot  ·  F for full screen";
+    $("keyHint").textContent = (S.token ? "SPACE to play" : "SPACE to connect & play") + "  ·  ← → pilot  ·  F full screen";
+    document.querySelector("#playBtn .play-label").textContent = S.token ? "PLAY" : "CONNECT & PLAY";
+    $("playBtn").classList.toggle("needs-wallet", !S.token);
     placeHero();
   }
   // On tall screens, place the home screen rocket in the gap between PLAY and the bottom buttons
@@ -369,6 +371,8 @@
 
   // ---------- A run ----------
   function play() {
+    // Every run is saved on-chain, so a wallet is connected first (PLAY connects, then flies)
+    if (!S.token) { connectAdena().then(() => { if (S.token && $("menuPanel").classList.contains("show")) play(); }); return; }
     S.mode = "play";
     applyPilot();
     show(null);
