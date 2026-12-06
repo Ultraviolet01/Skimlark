@@ -74,7 +74,7 @@ No passwords and no Google: the wallet is the account.
 - Realm: `gno.land/r/g1yxs2c8n6hduxna60qll6774clduk3pvfwn660s/arcade` on `onyx-1`
   (deploy tx `tv9mx/ehAFhe24GYmRQyJGGL6JykkiBxw0TXSzd+vqE=`, block 1675529)
 - Admin: `g1exp9dk6dlmsjchf2ppyet6h8w2derp6p45292d` (the owner's Adena wallet)
-- Game: https://skimlark-ultravioletadewale-1537s-projects.vercel.app
+- Game: https://skimlark.vercel.app
 
 ## On-chain Ranks (the Gno realm)
 `realm/` is the `arcade` realm. After a validated run the server returns a ticket signed with its ed25519
