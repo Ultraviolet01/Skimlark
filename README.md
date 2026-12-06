@@ -1,137 +1,141 @@
 # Skimlark
 
-A 3D space-dodge game with its Ranks on **Gno.land**. Pick a pilot (Rookie, Blaster or Ace), fly through five zones,
-grab stardust and power-ups, dodge close for bonus points, keep your daily streak and climb the Ranks.
-Anyone can press PLAY. Connect an **Adena** wallet to be ranked, and save your runs on-chain with one tap: the
-`arcade` realm verifies every run itself and keeps a public leaderboard, pilot cards, streaks and badges in gnoweb.
+**A 3D space-dodge game where every run is refereed, signed, and saved on Gno.land.**
 
-## How the game scores
-- **1 metre = 1 point.** A **near miss** is worth **+50**. Ranks are by points.
-- The game over card and the share card show distance and points.
-- **Streaks:** a streak day counts after 4 minutes of real gameplay. Every 3 days in a row banks 1 streak life
-  (n/3 lives, saved on your account); a broken streak starts again from day 1.
-- **Quests and badges:** 6 months of non-repeating daily and weekly quests (from 7 Dec 2026), and badges in
-  Bronze, Silver, Gold and Platinum tiers.
+Pick a pilot, fly through five zones, scrape past asteroids for bonus points, keep a daily streak and work through
+six months of quests. Connect an **Adena** wallet and every finished run is saved to Skimlark's `arcade` realm, which
+checks each run itself and keeps the public Ranks, pilot cards, quests and 26 badges on-chain.
+
+| | |
+|---|---|
+| **Play** | https://skimlark.vercel.app |
+| **Realm (testnet `onyx-1`)** | `gno.land/r/g1yxs2c8n6hduxna60qll6774clduk3pvfwn660s/arcade` |
+| **Deploy tx** | `tv9mx/ehAFhe24GYmRQyJGGL6JykkiBxw0TXSzd+vqE=` (block 1,675,529) |
+| **Realm admin** | `g1exp9dk6dlmsjchf2ppyet6h8w2derp6p45292d` |
+| **Code** | https://github.com/Ultraviolet01/Skimlark |
+| **Demo video** | `docs/skimlark-demo.mp4` (under 2 minutes) |
+
+> **Short description:** Skimlark is an arcade space-dodge game whose leaderboard lives in a Gno realm. A server
+> referee checks each run is physically possible and signs a ticket; the player's own Adena wallet submits it; the
+> realm verifies the signature, chain, owner and replay itself, then updates the on-chain Ranks, quests and badges.
+
+---
+
+## Submission checklist (Gnome Tavern)
+
+| Requirement | Where |
+|---|---|
+| Live deployment on the Gno.land testnet | Realm above, on `onyx-1`; game at https://skimlark.vercel.app |
+| Public code repository | this repo |
+| A genuine Gno component | `realm/`: ~880 lines of Gno, a stateful realm with crossing functions, ed25519 verification, AVL storage, events and `Render` pages |
+| README explaining what it does and how to use it | this file |
+| Demo video | `docs/skimlark-demo.mp4` |
+| Name without the "Gno" prefix | Skimlark |
+
+## How to play (2 minutes)
+1. Open **https://skimlark.vercel.app**, pick a pilot (Rookie, Blaster or Ace) and press **PLAY**. Anyone can play
+   without a wallet.
+2. Steer with the mouse, touch or arrow keys. Dodge asteroids and debris; the speed keeps rising.
+   - **1 metre = 1 point**, and every **near miss** (scraping past a rock) is **+50**.
+   - **Stardust**: every 100 is an extra life. **Power-ups**: Dash, Magnet, Slow-mo, Nova, Radar, Mystery box.
+   - **Zones**: Outer Space → Asteroid Belt → Galactic Drift → Deep Space → Milky Way, then the loop gets longer.
+3. Tap **Connect** (top right). Adena opens straight away: approve the free sign-in message (nothing is sent to the
+   chain). You get a pilot name, and you can tap it to change it.
+4. Get test GNOT at https://faucet.gno.land (switch Adena to the testnet).
+5. Fly a run. When it ends, Adena asks you to approve the save: your wallet calls `SubmitRun` on the realm. If you
+   decline, **Save on-chain** stays on the game-over card to retry.
+6. Open **Ranks**: it reads live from the realm ("ON GNO.LAND"). **Quests** shows dailies, the weekly, your streak and
+   badges.
+
+## What makes it interesting on Gno.land
+
+### 1. The realm referees the leaderboard itself
+A browser can be tampered with, so a score is never just believed. The server checks the run was possible (distance
+against real elapsed time, near-miss limits) and signs a **ticket** with its ed25519 referee key. The player's own
+wallet submits it, and the realm (`SubmitRun`) refuses it unless:
+
+| The realm checks | So it stops |
+|---|---|
+| the ed25519 signature matches the referee key | forged or edited scores |
+| the ticket's player is the calling wallet (`cur.Previous().Address()`) | submitting someone else's run |
+| the ticket's chain ID is this chain (`runtime.ChainID()`) | replaying testnet runs on mainnet |
+| the run ID was never seen | submitting a run twice |
+| near misses ≤ metres/5 + 3, zone, lives, day ranges | impossible numbers |
+
+The realm recomputes the points, then updates the pilot's best run, totals, streak and badges, and emits a `run` event.
+
+### 2. Six months of quests and 26 badges, on-chain
+Quests run from Dec 2026 to Jun 2027: 3 dailies (easy, medium, hard) and 1 weekly, never repeating. Each ticket also
+carries the quests finished in the last 7 days and the days played; the realm stores each quest once per pilot.
+
+Every badge has Bronze, Silver, Gold and Platinum tiers, worked out by the realm:
+- **Quest families:** Long Hauler, Mileage Master, Stardust Collector, Power Pilot, Horn Hunter, Daredevil,
+  Steady Hands, Flight Time, Frequent Flyer, Dedicated
+- **Skill feats:** Grazer (near misses in a run), Ghost Run (distance without a life), Hairsbreadth (near misses per km)
+- **Zones:** Explorer (zones reached), Loop the Loop (past the Milky Way)
+- **Season:** a badge for each month Dec 2026 to Jun 2027, plus Full Season
+- **On-chain:** Streak, On-chain Pilot (runs saved), Top Gun (best rank ever)
+
+Tier thresholds are written once in `public/js/quests.js`; `node scripts/gen-badges.mjs` generates
+`realm/badges_gen.gno` from them, and a test fails if the two drift.
+
+### 3. Readable from anywhere
+- `Render("")` is the Ranks page in gnoweb; `Render("pilot/<address>")` is a pilot card with best run, streak, rank,
+  quests and the badge table.
+- Read-only functions for apps and other realms: `Top(n)`, `BestOf`, `RankOf`, `StreakOf`, `RunsOf`, `MetersOf`,
+  `BadgesOf`, `QuestsDoneOf`, `PilotCount`.
+- The game's own Ranks screen calls `Top(100)` over the chain's RPC (`vm/qeval`), with the server's board only as a
+  fallback.
+- Admin (the owner's wallet): `SetReferee`, `SetPaused`, `TransferAdmin`.
 
 ## How it fits together
 
 ```mermaid
 flowchart LR
     subgraph Browser["Player's browser"]
-        Game["The game<br/>three.js, menus, quests"]
+        Game["Game<br/>three.js, quests, Ranks"]
         Adena["Adena wallet"]
     end
     subgraph Vercel["Vercel"]
-        Api["API function: the referee<br/>checks the wallet sign-in and every run,<br/>signs run tickets"]
-        Redis[("Upstash Redis<br/>pilots, scores,<br/>quests, streaks")]
+        Api["Referee API<br/>validates runs,<br/>signs tickets"]
+        Redis[("Upstash Redis<br/>sessions, quests,<br/>streak lives")]
     end
-    Realm[("Gno.land: arcade realm<br/>on-chain Ranks, pilot cards,<br/>streaks, badges")]
-
-    Game -- "1. sign a free message" --> Adena
-    Game -- "2. sign in, start run, finish run" --> Api
-    Api <-->|"saves and reads"| Redis
-    Api -- "3. points, rank, signed ticket" --> Game
-    Game -- "4. Auto-save on-chain" --> Adena
-    Adena -- "5. SubmitRun(ticket)" --> Realm
+    Realm[("Gno.land realm: arcade<br/>Ranks, pilots, quests,<br/>badges")]
+    Game -- "1. Connect: sign a free message" --> Adena
+    Game -- "2. start / finish run" --> Api
+    Api <--> Redis
+    Api -- "3. points + signed ticket" --> Game
+    Game -- "4. auto-save" --> Adena
+    Adena -- "5. SubmitRun(ticket, sig)" --> Realm
+    Game -- "6. Top(100) via RPC" --> Realm
 ```
 
-**The game (your browser).** All the flying happens on the player's device, with no server needed to feel smooth.
-
-**The referee (a Vercel Function, `api/index.mjs`).** A browser can be tampered with, so the server never just believes
-a score. When a run starts it hands out a signed ticket with the start time; when it ends it checks the distance is
-possible in that time, works out the points (1 per metre, +50 per near miss), and updates the Ranks, quests and streak.
-For a validated run it also returns a ticket signed with its **referee** key for the chain.
-
-**The notes drawer (Upstash Redis).** Pilots (by wallet address), names, best scores, quests, badges and streaks.
-Writes use a compare-and-swap so two requests can't overwrite each other.
-
-**The realm (Gno.land).** Stores the runs players choose to save, verifies each ticket itself, and shows the public
-Ranks and pilot cards in gnoweb.
-
-### Where things live in the code
 | What | Where |
 |---|---|
-| The game, menus and quests (browser) | `public/js/` (`game.js`, `ui.js`, `quests.js`, `art.js`) |
-| Adena in the browser (connect, sign in, Save on-chain) | `public/js/wallet.js` |
-| The API (the referee) | `server/core.mjs`, run by `api/index.mjs` on Vercel |
-| Adena signature check | `server/adena.mjs` |
-| Run tickets for the chain | `server/ticket.mjs` |
-| Storage (Redis, or memory for tests) | `server/store.mjs` |
-| The Gno realm | `realm/` |
-| Tests | `test/`, `realm/*_test.gno`, `realm/filetests/` |
+| The realm | `realm/arcade.gno` (runs, tickets, admin), `badges.gno`, `badges_gen.gno`, `render.gno` |
+| Realm tests | `realm/arcade_test.gno`, `realm/filetests/z_arcade_filetest.gno` (a full session: forged, replayed, wrong-chain and stolen tickets refused) |
+| Game, quests, UI | `public/js/` (`game.js`, `quests.js`, `ui.js`) |
+| Adena (connect, sign, `DoContract`, RPC reads) | `public/js/wallet.js` |
+| Referee API and tickets | `server/core.mjs`, `server/ticket.mjs`, `server/adena.mjs` (ADR-036 signature check) |
+| Storage | `server/store.mjs` (Upstash Redis with compare-and-swap) |
 
-## Adena sign-in
-No passwords and no Google: the wallet is the account.
-1. The game connects Adena (`AddEstablish`, `GetAccount`) and asks the server for a challenge for that address
-   (`GET /api/auth/challenge`).
-2. Adena signs the challenge with `SignArbitrary`. Nothing is broadcast and it costs nothing.
-3. `POST /api/auth/adena` checks it in `server/adena.mjs`, with Node's own crypto: the public key must hash to the
-   address, the signed document must be exactly the challenge on `GNO_CHAIN_ID`, and the secp256k1 signature must be
-   valid (low-S). Challenges are signed by the server, expire after 5 minutes and work once.
-   `test/adena.test.mjs` checks it against a proof made with Adena's own SDK.
+**Why a database as well?** Redis holds sign-in challenges, run sessions (the referee must see a run start before it
+signs its end) and streak lives, which are spent during play. Everything that counts as proof (scores, quests,
+badges, ranks) is in the realm.
 
-## Live on the Gno.land testnet
-- Realm: `gno.land/r/g1yxs2c8n6hduxna60qll6774clduk3pvfwn660s/arcade` on `onyx-1`
-  (deploy tx `tv9mx/ehAFhe24GYmRQyJGGL6JykkiBxw0TXSzd+vqE=`, block 1675529)
-- Admin: `g1exp9dk6dlmsjchf2ppyet6h8w2derp6p45292d` (the owner's Adena wallet)
-- Game: https://skimlark.vercel.app
+## Quality and testing
+- **Realm:** `gno test` unit tests plus an end-to-end filetest that plays a whole session against the realm;
+  `gno lint` clean. It was also run on a local `gnodev` chain with real `gnokey` transactions before the testnet deploy.
+- **JavaScript:** 25 tests (`npm test`): API, storage, Vercel entry, Adena signature check against Adena's own SDK
+  output, tickets matching the realm's fixtures, quests and badges.
+- **Browser:** `test/e2e.mjs` plays the real game in Chromium with a stand-in Adena that signs with a real key:
+  connect, fly, auto-save (checks the exact `SubmitRun` message), Ranks, quests, disconnect.
 
-## On-chain Ranks (the Gno realm)
-`realm/` is the `arcade` realm. After a validated run the server returns a ticket signed with its ed25519
-**referee** key; right after the run the game asks Adena to send it from the player's own wallet (`DoContract`: `SubmitRun`, plus `SetName`
-the first time). The realm:
-
-| Checks | Stops |
-|---|---|
-| ed25519 signature matches the referee key | forged or edited scores |
-| player in the ticket == the calling wallet | stealing someone else's run |
-| chain ID in the ticket == this chain | replaying testnet runs on mainnet |
-| run ID never seen before | submitting a run twice |
-| near misses ≤ metres / 5 + 3, metres ≤ 10,000,000 | impossible numbers |
-
-It recomputes the points itself and keeps best runs, totals, UTC-day streaks and badges (Bronze 1,000, Silver 3,000,
-Gold 8,000, Platinum 20,000). `Render("")` shows the top 50 in gnoweb and `Render("pilot/<address>")` a pilot card.
-Other realms can read `BestOf`, `RankOf`, `StreakOf`, `RunsOf`, `MetersOf`. The admin can rotate the referee key
-(`SetReferee`), pause submissions (`SetPaused`) and hand over the role (`TransferAdmin`).
-
-Ticket format: `skimlark:v1:<chainID>:<player>:<runID>:<meters>:<nearMisses>:<pilot>`, signed by `server/ticket.mjs`.
-
-### Deploy the realm
-1. `gnokey add skimlark`, then get test GNOT at https://faucet.gno.land.
-2. Put your address in `realm/gnomod.toml` (`module = "gno.land/r/<your-g1-address>/arcade"`) and in
-   `InitialAdmin` in `realm/arcade.gno`.
-3. Deploy (chain IDs and RPC endpoints: https://docs.gno.land/resources/gnoland-networks):
-   ```sh
-   cd realm
-   gnokey maketx addpkg -pkgpath "gno.land/r/<your-g1-address>/arcade" -pkgdir . \
-     -gas-fee 5000000ugnot -gas-wanted 20000000 -chainid <chain-id> -remote https://rpc.latest.testnets.gno.land:443 skimlark
-   ```
-4. The referee key: `InitialReferee` in `realm/arcade.gno` is the public half of the `REFEREE_SEED` set on Vercel, so
-   the realm accepts runs from the moment it is deployed, with no extra call. If you change the seed, print its public
-   key with `node -e "import('./server/ticket.mjs').then(m=>console.log(m.refereeFromSeed(process.argv[1]).publicHex))" <seed>`
-   and either update `InitialReferee` before deploying or call `SetReferee` as the admin afterwards.
-5. Set `GNO_CHAIN_ID`, `GNO_REALM`, `GNO_RPC`, `GNO_WEB` and `REFEREE_SEED` on Vercel and redeploy.
-
-**Trust model.** A browser can be tampered with, so the server is still the referee that decides a run was possible.
-The realm adds what a server alone can't: scores nobody can edit later, replay or steal, visible to everyone, that
-outlive the server. If the referee key leaks, the admin pauses submissions and rotates it.
-
-
-### Season quests and badges on-chain
-Tickets are `skimlark:v2` and also carry the run's zone, lives used, day, quest streak, the last 7 played days and
-the quests finished in them. The realm stores each quest once per pilot and keeps 26 badges with Bronze to Platinum
-tiers: quest families, skill feats (Graze, Ghost, Hairsbreadth), zone explorer and looper, monthly and full-season
-milestones (Dec 2026 to Jun 2027), Chain runs and Top Gun (best rank). Query them with `BadgesOf(addr)` and
-`QuestsDoneOf(addr)`, or open the pilot card. Badge thresholds come from `public/js/quests.js`;
-`node scripts/gen-badges.mjs` regenerates `realm/badges_gen.gno` (a test fails if they drift).
-
-### In-game Ranks read from the chain
-With `GNO_RPC` set, the Ranks screen calls the realm's `Top(n)` directly over the chain's RPC (a free, read-only
-query, no wallet needed) and shows "ON GNO.LAND". If the chain can't be reached it falls back to the server's board.
-
-## Do I need a database?
-Yes, a small one: Upstash Redis keeps sign-in challenges, run sessions (to validate a run before signing it) and the
-off-chain board for players who don't save. Everything that counts as proof (scores, quests, badges, ranks) is in the realm.
+## Roadmap (after the hackathon)
+- Mainnet deployment of the realm when Gno.land mainnet opens, with the same referee model.
+- A GRC721 trophy for Platinum badges, and season 2 quests.
+- Weekly tournaments with GNOT prize pools paid by the realm.
+- A small SDK so other games can reuse the referee + ticket pattern.
 
 ## Run locally
 ```
@@ -149,5 +153,18 @@ CHROME=/path/to/chromium node test/e2e.mjs    # browser test with a stand-in Ade
    `KV_REST_API_URL` and `KV_REST_API_TOKEN`.
 3. **Environment variables** (see `.env.example`):
    - `SESSION_SECRET`: a long random string (secret)
-   - `GNO_CHAIN_ID`, `GNO_REALM`, `GNO_RPC`, `GNO_WEB`, `REFEREE_SEED` (secret): see "Deploy the realm"
-4. Deploy. Without the Gno settings the game still works, without the Save on-chain button.
+   - `GNO_CHAIN_ID`, `GNO_REALM`, `GNO_RPC`, `GNO_WEB`, `REFEREE_SEED` (secret): see "Deploy the realm" below
+4. Deploy. Without the Gno settings the game still works, without saving on-chain.
+
+## Deploy the realm
+1. Set `InitialAdmin` in `realm/arcade.gno` to your wallet, and `InitialReferee` to the public key of your
+   `REFEREE_SEED` (`node -e "import('./server/ticket.mjs').then(m=>console.log(m.refereeFromSeed(process.argv[1]).publicHex))" <seed>`).
+2. Set the `module` in `realm/gnomod.toml` to `gno.land/r/<deployer-address>/arcade`.
+3. Deploy:
+   ```sh
+   cd realm
+   gnokey maketx addpkg -pkgpath "gno.land/r/<deployer-address>/arcade" -pkgdir . \
+     -gas-fee 10000000ugnot -gas-wanted 60000000 -chainid onyx-1 \
+     -remote https://rpc.latest.testnets.gno.land:443 -broadcast <key>
+   ```
+4. Set `GNO_REALM` on Vercel and redeploy.
