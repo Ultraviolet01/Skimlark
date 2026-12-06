@@ -49,8 +49,8 @@ type Pilot struct {
 }
 
 // InitialAdmin can set the referee key and pause submissions.
-// Change it to your own wallet address before you deploy to the testnet.
-const InitialAdmin address = "g1jg8mtutu9khhfwc4nxmuhcpftf0pajdhfvsqf5" // gnodev's test1 key: replace it
+// The admin can rotate the referee key, pause submissions and hand the role over.
+const InitialAdmin address = "g1exp9dk6dlmsjchf2ppyet6h8w2derp6p45292d" // the Skimlark owner's Adena wallet
 
 var (
 	admin   address // the deployer; can rotate the referee key
