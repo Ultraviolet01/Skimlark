@@ -8,7 +8,7 @@ import (
 
 	"gno.land/p/nt/testutils/v0"
 	"gno.land/p/nt/ufmt/v0"
-	arcade "gno.land/r/g1exp9dk6dlmsjchf2ppyet6h8w2derp6p45292d/arcade"
+	arcade "gno.land/r/g1yxs2c8n6hduxna60qll6774clduk3pvfwn660s/arcade"
 )
 
 const (
