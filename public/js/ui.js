@@ -95,7 +95,7 @@
     applyPilot();
     loadAccount();
     $("playBtn").onclick = play;
-    $("pilotChip").onclick = openPilotName;
+    $("pilotChip").onclick = () => (S.token ? openPilotName() : connectAdena());
     $("lbBtn").onclick = openLeaderboard;
     $("howBtn").onclick = openHow;
     $("howBack").onclick = () => show("menuPanel");
@@ -354,7 +354,7 @@
     $("bestLabel").textContent = "BEST";
     $("bestLv").textContent = "";
     $("bestValue").textContent = readNum(BEST_KEY) > 0 ? readNum(BEST_KEY).toLocaleString() + " pts" : "—";
-    $("pilotChipText").textContent = S.name || (S.token ? "Set pilot name" : "Sign in");
+    if (!S.connecting && !S.chipFlash) $("pilotChipText").textContent = S.name || (S.token ? "Set pilot name" : "Connect");
     $("pilotChip").classList.toggle("signin", !S.token);
     $("pilotDot").classList.toggle("on", !!S.name);
     $("keyHint").textContent = "Press SPACE to play  ·  ← → to change pilot  ·  F for full screen";
@@ -774,29 +774,49 @@
   let chainConf = null;
   const getConf = async () => chainConf || (chainConf = await apiCall("/config"));
   async function connectAdena() {
-    const st = $("adenaStatus"), btn = $("adenaBtn");
-    btn.disabled = true;
+    // Works from the home chip (no extra page) and from the pilot panel's button
+    if (S.connecting) return;
+    const st = $("adenaStatus"), btn = $("adenaBtn"), chip = $("pilotChipText");
+    const say = (t, kind) => { setStatus(st, t, kind); if (t) chip.textContent = t.length > 26 ? t.slice(0, 24) + "…" : t; };
+    S.connecting = true; btn.disabled = true; $("pilotChip").disabled = true;
     try {
       const conf = await getConf();
-      setStatus(st, "Opening Adena...");
+      say("Opening Adena...");
       const { address } = await root.SkimWallet.connect(conf.chainId);
-      setStatus(st, "Approve the sign-in message in Adena (it's free)...");
+      say("Approve in Adena...");
       const c = await apiCall("/auth/challenge?address=" + encodeURIComponent(address));
       const proof = await root.SkimWallet.signMessage(address, c.message);
-      setStatus(st, "Checking...");
+      say("Connecting...");
       const r = await apiCall("/auth/adena", { token: c.token, proof });
       S.token = r.token; store.set(TOKEN_KEY, r.token);
       S.address = r.address; store.set(ADDR_KEY, r.address);
       if (r.name) { S.name = r.name; store.set(NAME_KEY, r.name); } else { S.name = null; store.del(NAME_KEY); }
       if (r.best > 0) store.set(BEST_KEY, String(Math.max(readNum(BEST_KEY), r.best)));
+      // New pilots get a name straight away (tap it later to change it)
+      if (!S.name) await autoName(address);
       setStatus(st, "");
       await loadAccount();
-      refreshHome();
-      openPilotName();
+      if ($("pilotPanel").classList.contains("show")) show("menuPanel");
     } catch (e) {
-      setStatus(st, e.offline ? "The server isn't reachable from here. Sign-in works on the deployed site." : e.message, "err");
+      const m = e.offline ? "The server isn't reachable from here. Connecting works on the deployed site." : e.message;
+      setStatus(st, m, "err"); flashChip(/cancel/i.test(m) ? "Cancelled" : "Couldn't connect", m);
     }
-    btn.disabled = false;
+    S.connecting = false; btn.disabled = false; $("pilotChip").disabled = false;
+    refreshHome();
+  }
+  async function autoName(address) {
+    const tail = address.slice(-4).toUpperCase();
+    for (const name of ["Pilot_" + tail, "Pilot_" + tail + Math.floor(10 + Math.random() * 89), "Lark_" + Math.random().toString(36).slice(2, 8)]) {
+      try {
+        const r = await apiCall("/pilot", { name }, S.token);
+        S.name = r.name; S.token = r.token; store.set(NAME_KEY, r.name); store.set(TOKEN_KEY, r.token);
+        return;
+      } catch (e) { if (e.status === 401 || e.offline) return; }
+    }
+  }
+  function flashChip(text, title) {
+    S.chipFlash = true; $("pilotChipText").textContent = text; $("pilotChip").title = title || "";
+    setTimeout(() => { S.chipFlash = false; $("pilotChip").title = "Connect your Adena wallet"; refreshHome(); }, 2600);
   }
 
   // After a validated run the save starts by itself (Adena asks the player to approve); the button stays as a retry if they decline. One tap sends the server's signed ticket to the arcade realm from the player's own wallet.
@@ -850,7 +870,7 @@
     S.token = null; S.name = null; S.address = null; store.del(TOKEN_KEY); store.del(NAME_KEY); store.del(ADDR_KEY);
     Demo.reset();   // the streak and lives stay on the account, not on a signed-out device
     S.quests = Demo.view(); S.bankLives = Demo.lives();
-    refreshHome(); openPilotName();
+    refreshHome(); show("menuPanel");
   }
   function openPilotName() {
     show("pilotPanel");

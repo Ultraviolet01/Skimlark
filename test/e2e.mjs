@@ -45,18 +45,17 @@ for (const id of ["blaster", "ace", "rookie"]) { await page.click(`.pilot-card[d
 await page.click('.pilot-card[data-pilot="ace"]');
 
 // Connect Adena (signs a free message), then the pilot name
-ok(/^Sign in$/.test(await page.locator("#pilotChipText").innerText()), "home button says Sign in");
-ok(/Connect your wallet/.test(await page.evaluate(() => document.getElementById("pilotTitle").textContent)), "panel is titled Connect your wallet");
+ok(/^Connect$/.test(await page.locator("#pilotChipText").innerText()), "home button says Connect"); await shot("02-connect");
 await page.click("#pilotChip");
-await page.waitForSelector("#adenaBtn", { state: "visible" }); await shot("02-signin");
-ok(!(await page.locator("#nameBlock").isVisible()), "pilot name waits until the wallet is connected");
-await page.click("#adenaBtn");
-await page.waitForSelector("#nameBlock", { state: "visible" });
+await page.waitForFunction(() => /^Pilot_/.test(document.getElementById("pilotChipText").textContent), null, { timeout: 8000 });
+ok(await page.locator("#menuPanel.show").count() === 1 && !(await page.locator("#pilotPanel.show").count()), "Connect opens Adena straight from home, no extra page");
+ok(true, "connected with Adena and got a pilot name: " + await page.locator("#pilotChipText").innerText());
+// Tapping the name opens the pilot panel to change it
+await page.click("#pilotChip"); await page.waitForSelector("#nameBlock", { state: "visible" });
 ok((await page.locator("#walletAddr").innerText()) === wallet.address, "the panel shows the connected wallet address");
 await page.fill("#pilotInput", "Smoke_" + Math.floor(Math.random() * 1e6));
 await page.click("#pilotSave");
 await page.waitForFunction(() => /Saved/.test(document.getElementById("pilotStatus").textContent), null, { timeout: 8000 });
-ok(true, "signed in with Adena and saved a pilot name");
 await page.waitForSelector("#menuPanel.show", { timeout: 4000 });
 
 // Fly
@@ -91,7 +90,7 @@ await page.click("#lbBack");
 // Signing out (Disconnect) and back to a fresh page
 await page.click("#pilotChip"); await page.waitForSelector("#signOut", { state: "visible" });
 await page.click("#signOut");
-ok(/Connect your wallet/.test(await page.evaluate(() => document.getElementById("pilotTitle").textContent)), "Disconnect signs the wallet out");
+ok(/^Connect$/.test(await page.locator("#pilotChipText").innerText()) && await page.locator("#menuPanel.show").count() === 1, "Disconnect signs the wallet out and returns home");
 ok((await page.locator(".pilot-card").count()) === 3, "home still shows the 3 pilots");
 ok(!(await page.locator("#workshopBtn, #bankBtn, #workshopPanel").count()), "no Workshop left in the page");
 await page.goto("http://localhost:3199/?r=2", { waitUntil: "load" }); await page.waitForSelector("#pilotPick .pilot-card"); await page.waitForTimeout(1500);
