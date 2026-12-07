@@ -50,7 +50,7 @@ checks each run itself and keeps the public Ranks, pilot cards, quests and 26 ba
 ## What makes it interesting on Gno.land
 
 ### 1. The realm referees the leaderboard itself
-A browser can be tampered with, so a score is never just believed. The server checks the run was possible (distance
+A browser can be tampered with, so a score is not taken at face value. The server checks the run was possible (distance
 against real elapsed time, near-miss limits) and signs a **ticket** with its ed25519 referee key. The player's own
 wallet submits it, and the realm (`SubmitRun`) refuses it unless:
 
