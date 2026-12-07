@@ -13,7 +13,7 @@ checks each run itself and keeps the public Ranks, pilot cards, quests and 26 ba
 | **Deploy tx** | `tv9mx/ehAFhe24GYmRQyJGGL6JykkiBxw0TXSzd+vqE=` (block 1,675,529) |
 | **Realm admin** | `g1exp9dk6dlmsjchf2ppyet6h8w2derp6p45292d` |
 | **Code** | https://github.com/Ultraviolet01/Skimlark |
-| **Demo video** | `docs/skimlark-demo.mp4` (under 2 minutes) |
+| **Demo video** | Under 2 minutes, linked on the DoraHacks submission |
 
 > **Short description:** Skimlark is an arcade space-dodge game whose leaderboard lives in a Gno realm. A server
 > referee checks each run is physically possible and signs a ticket; the player's own Adena wallet submits it; the
@@ -29,7 +29,7 @@ checks each run itself and keeps the public Ranks, pilot cards, quests and 26 ba
 | Public code repository | this repo |
 | A genuine Gno component | `realm/`: ~880 lines of Gno, a stateful realm with crossing functions, ed25519 verification, AVL storage, events and `Render` pages |
 | README explaining what it does and how to use it | this file |
-| Demo video | `docs/skimlark-demo.mp4` |
+| Demo video | Linked on the DoraHacks submission |
 | Name without the "Gno" prefix | Skimlark |
 
 ## How to play (2 minutes)
