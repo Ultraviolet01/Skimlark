@@ -62,6 +62,10 @@ await page.waitForSelector("#menuPanel.show", { timeout: 4000 });
 await page.click("#playBtn"); await page.waitForTimeout(1200); await shot("03-ready");
 ok(/ACE/.test(await page.locator("#msg").innerText()), "ready screen names the pilot");
 ok(/counts for the Ranks/i.test(await page.locator("#msg").innerText()), "run is registered for the Ranks");
+// Watch what the game claims and what the server's replay says
+let finishSent = null, finishGot = null;
+page.on("request", (r) => { if (r.url().endsWith("/api/run/finish")) finishSent = JSON.parse(r.postData() || "{}"); });
+page.on("response", async (r) => { if (r.url().endsWith("/api/run/finish")) finishGot = await r.json().catch(() => null); });
 await page.keyboard.press("Space"); await page.waitForTimeout(1500); await shot("04-flying");
 ok((await flying()) === "playing", "game is playing");
 const t0 = Date.now();
@@ -72,6 +76,9 @@ await page.waitForSelector("#gameOver.show", { timeout: 8000 }); await page.wait
 await page.waitForFunction(() => /Ranks/.test(document.getElementById("goRank").textContent), null, { timeout: 8000 }).catch(() => {});
 const rank = (await page.locator("#goRank").innerText()).replace(/\n/g, " ");
 ok(/rank 1/.test(rank), "run reached the online Ranks: " + rank);
+ok(finishSent && typeof finishSent.inputs === "string" && finishSent.inputs.length > 0, "the run sends its recorded steering (" + (finishSent ? finishSent.inputs.length : 0) + " chars)");
+ok(finishGot && finishGot.status === "validated" && finishGot.meters === finishSent.meters && finishGot.meters > 0,
+  "the server's replay of the run matches the game exactly: " + (finishGot && finishGot.meters) + " m replayed, " + (finishSent && finishSent.meters) + " m flown");
 // Save on-chain: one tap sends SetName + SubmitRun with the server's ticket from the player's wallet
 await page.waitForSelector("#chainBtn", { state: "visible", timeout: 8000 }); await shot("06b-save-onchain");
 await page.waitForFunction(() => /Saved on-chain/.test(document.getElementById("chainBtnLabel").textContent), null, { timeout: 8000 });

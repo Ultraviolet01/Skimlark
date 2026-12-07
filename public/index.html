@@ -11,25 +11,26 @@
 <meta property="og:image" content="logo-512.png">
 <!-- Start downloading three.js and every game script at once (they still run in order, below) -->
 <link rel="preconnect" href="https://cdnjs.cloudflare.com">
-<link rel="preload" as="script" href="vendor/three.min.js?v=20261206m">
-<link rel="preload" as="script" href="js/config.js?v=20261206m">
-<link rel="preload" as="script" href="js/traits.js?v=20261206m">
-<link rel="preload" as="script" href="js/quests.js?v=20261206m">
-<link rel="preload" as="script" href="js/demo.js?v=20261206m">
-<link rel="preload" as="script" href="js/audio.js?v=20261206m">
-<link rel="preload" as="script" href="js/art.js?v=20261206m">
-<link rel="preload" as="script" href="js/looks.js?v=20261206m">
-<link rel="preload" as="script" href="js/card.js?v=20261206m">
-<link rel="preload" as="script" href="js/scenery.js?v=20261206m">
-<link rel="preload" as="script" href="js/pickups.js?v=20261206m">
-<link rel="preload" as="script" href="js/game.js?v=20261206m">
-<link rel="preload" as="script" href="js/wallet.js?v=20261206m">
-<link rel="preload" as="script" href="js/ui.js?v=20261206m">
+<link rel="preload" as="script" href="vendor/three.min.js?v=20261207r">
+<link rel="preload" as="script" href="js/config.js?v=20261207r">
+<link rel="preload" as="script" href="js/traits.js?v=20261207r">
+<link rel="preload" as="script" href="js/sim.js?v=20261207r">
+<link rel="preload" as="script" href="js/quests.js?v=20261207r">
+<link rel="preload" as="script" href="js/demo.js?v=20261207r">
+<link rel="preload" as="script" href="js/audio.js?v=20261207r">
+<link rel="preload" as="script" href="js/art.js?v=20261207r">
+<link rel="preload" as="script" href="js/looks.js?v=20261207r">
+<link rel="preload" as="script" href="js/card.js?v=20261207r">
+<link rel="preload" as="script" href="js/scenery.js?v=20261207r">
+<link rel="preload" as="script" href="js/pickups.js?v=20261207r">
+<link rel="preload" as="script" href="js/game.js?v=20261207r">
+<link rel="preload" as="script" href="js/wallet.js?v=20261207r">
+<link rel="preload" as="script" href="js/ui.js?v=20261207r">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bungee&family=Chakra+Petch:wght@500;600;700&display=swap" media="print" onload="this.media='all'">
 <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bungee&family=Chakra+Petch:wght@500;600;700&display=swap"></noscript>
-<link rel="stylesheet" href="css/style.css?v=20261206m">
+<link rel="stylesheet" href="css/style.css?v=20261207r">
 </head>
 <body>
 <!-- In-game HUD -->
@@ -345,7 +346,7 @@ window.addEventListener("error", function (e) {
 });
 function loadScript(src, ok, fail) {
   var s = document.createElement("script");
-  s.src = src + "?v=20261206m"; s.onload = ok; s.onerror = fail;
+  s.src = src + "?v=20261207r"; s.onload = ok; s.onerror = fail;
   document.head.appendChild(s);
 }
 function loadAll(list, done) {
@@ -353,7 +354,7 @@ function loadAll(list, done) {
   loadScript(list[0], function () { loadAll(list.slice(1), done); }, function () { showError("Could not load " + list[0]); });
 }
 function boot() {
-  loadAll(["js/config.js", "js/traits.js", "js/quests.js", "js/demo.js", "js/audio.js", "js/art.js", "js/looks.js", "js/card.js", "js/scenery.js", "js/pickups.js", "js/game.js", "js/wallet.js", "js/ui.js"], function () {
+  loadAll(["js/config.js", "js/traits.js", "js/sim.js", "js/quests.js", "js/demo.js", "js/audio.js", "js/art.js", "js/looks.js", "js/card.js", "js/scenery.js", "js/pickups.js", "js/game.js", "js/wallet.js", "js/ui.js"], function () {
     try { SkimUI.start(); } catch (e) { showError("Game failed to start: " + e.message); }
   });
 }

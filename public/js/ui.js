@@ -90,7 +90,7 @@
     S.token = store.get(TOKEN_KEY) || null;
     S.address = store.get(ADDR_KEY) || null;
     if (S.token && !S.address) { S.token = null; S.name = null; store.del(TOKEN_KEY); store.del(NAME_KEY); }   // an old Google session: connect Adena instead
-    game = root.SkimGame.init({ onReady, onStart, onEnd, onRetry: playAgain });
+    game = root.SkimGame.init({ onReady, onStart, onEnd, onRetry: playAgain, onLaunch: launch });
     buildPilotPicker();
     applyPilot();
     loadAccount();
@@ -421,7 +421,7 @@
 
   // A run with a pilot name is registered with the Ranks before take-off. Without a name the run is just for you.
   async function requestSession() {
-    S.runId = null;
+    S.runId = null; S.runSeed = null; S.sessionPending = false;
     const req = ++S.sessionReq;
     if (!S.token || !S.name) {
       S.runStatus = { text: "Not on the Ranks: connect your Adena wallet and set a pilot name (top right on the home screen) to get ranked", kind: "" };
@@ -433,13 +433,17 @@
     renderReady();
     const call = apiCall("/run/start", { pilot: S.pilot }, S.token);
     S.sessionWait = { req, promise: call.then(r => r.runId, () => null) };
+    S.sessionPending = true;
     try {
       const r = await call;
       if (req !== S.sessionReq) return;
-      if (S.startedReq !== req) S.runId = r.runId;   // (already flying: that run takes this session, see onStart)
+      S.sessionPending = false;
+      // The server picks the run's seed (the layout of rocks and pickups) and replays the run with it at the end
+      if (S.startedReq !== req) { S.runId = r.runId; S.runSeed = r.seed; game.configure({ bankLives: r.bank || 0 }); }
       S.runStatus = { text: "This run counts for the Ranks as " + S.name, kind: "good" };
     } catch (e) {
       if (req !== S.sessionReq) return;
+      S.sessionPending = false;
       if (e.status === 401) { S.token = null; store.del(TOKEN_KEY); }
       S.runStatus = { text: "This run won't be on the Ranks (" + e.message + ")", kind: "warn" };
     }
@@ -500,9 +504,8 @@
     runSession()
       .then(runId => {
         if (!runId) throw new Error("this run was not registered with the Ranks");
-        return apiCall("/run/finish", { runId, meters: result.meters, durationMs: result.durationMs,
-          stardust: result.stardust || 0, powerups: result.powerups || 0, horns: result.horns || 0, nearMisses: result.nearMisses || 0,
-          livesUsed: result.livesUsed || 0, bankLivesUsed: result.bankLivesUsed || 0 }, S.token);
+        // The recorded steering: the server replays it to get the run's real distance, near misses and pickups
+        return apiCall("/run/finish", { runId, inputs: result.inputs, meters: result.meters }, S.token);
       })
       .then(r => {
         if (r.best > 0) store.set(BEST_KEY, String(Math.max(readNum(BEST_KEY), r.best)));
@@ -660,7 +663,13 @@
   }
 
   function autoStartIfWaiting() {
-    if (S.autoStart && game.state === "ready") { S.autoStart = false; game.start(); }
+    if (S.autoStart && game.state === "ready") { S.autoStart = false; launch(); }
+  }
+  // Take-off. A ranked run waits for its session from the server, which chooses the seed it will replay the run with.
+  function launch() {
+    if (game.state !== "ready") return;
+    if (S.sessionPending) { S.autoStart = true; return; }   // starts the moment the Ranks answer (see requestSession)
+    game.start(S.runId ? S.runSeed : null);
   }
 
 

@@ -4,11 +4,10 @@ import crypto from "node:crypto";
 import { verifyAdenaProof } from "./adena.mjs";
 import { refereeFromSeed, signTicket } from "./ticket.mjs";
 import Traits from "../public/js/traits.js";
+import Sim from "../public/js/sim.js";
 import Quests from "../public/js/quests.js";
 import { mutate } from "./store.mjs";
 
-// The game's own distance maths (the same file the browser runs), so the server and the game always agree
-const maxMeters = (seconds) => Traits.maxPossibleMeters(seconds) + 5;
 const NAME_RE = /^[A-Za-z][A-Za-z0-9_]{2,15}$/;
 
 export class HttpError extends Error { constructor(status, message) { super(message); this.status = status; } }
@@ -23,7 +22,8 @@ const json = (data, status = 200) => new Response(JSON.stringify(data), { status
 
 const PILOTS = ["rookie", "blaster", "ace"];
 
-export function createApp({ store, secret, now = Date.now, env = process.env }) {
+// replay: the run replay (tests of quest bookkeeping can stand in a simpler one)
+export function createApp({ store, secret, now = Date.now, env = process.env, replay = Sim.replay }) {
   if (!secret) throw new Error("SESSION_SECRET is required");
   // Gno.land settings: which network players sign in on, and the arcade realm that keeps the on-chain Ranks
   const CHAIN_ID = env.GNO_CHAIN_ID || "dev";
@@ -117,8 +117,12 @@ export function createApp({ store, secret, now = Date.now, env = process.env }) 
     if (!(await store.read(pilotKey(id))).value?.name) throw new HttpError(403, "Pick a pilot name first");
     const { pilot } = await body(req);
     const p = PILOTS.includes(pilot) ? pilot : "rookie";
-    // The run id is a signed ticket (who, which pilot, when), so any server instance can check it later
-    return { runId: sign({ k: "run", id, p, t0: now(), exp: now() + RUN_TTL }) };
+    // Streak lives in stock at take-off: the replay starts with exactly these
+    const bank = Math.max(0, Math.floor((await store.read(questKey(id))).value?.lives || 0));
+    // The run id is a signed ticket (who, which pilot, when, a random nonce). Its hash seeds the run's simulation, so
+    // the layout of rocks and pickups is the server's choice, and any server instance can replay the run later.
+    const runId = sign({ k: "run", id, p, bank, n: crypto.randomBytes(9).toString("base64url"), t0: now(), exp: now() + RUN_TTL });
+    return { runId, seed: Sim.seedOf(runId), bank };
   }
   async function flyRun(req) {
     needPilot(req);
@@ -128,29 +132,29 @@ export function createApp({ store, secret, now = Date.now, env = process.env }) 
   async function finishRun(req) {
     const id = needPilot(req);
     const b = await body(req);
-    const { runId, meters, durationMs } = b;
+    const { runId } = b;
     const r = open(runId, "run");
     if (!r) throw new HttpError(404, "Run session not found or expired");
     if (r.id !== id) throw new HttpError(403, "This run belongs to another pilot");
     const runKey = "done/" + crypto.createHash("sha256").update(runId).digest("hex").slice(0, 32);
     if (!(await store.create(runKey, 1))) throw new HttpError(409, "This run was already submitted");
     const reject = (reason) => ({ status: "rejected", reason, meters: 0 });
-    if (!Number.isInteger(meters) || meters < 0) return reject("Invalid distance");
-    if (!Number.isInteger(durationMs) || durationMs <= 0) return reject("Invalid run time");
-    if (durationMs > now() - r.t0 + CLOCK_SLACK) return reject("Run time is longer than the session existed");
-    if (meters > maxMeters(durationMs / 1000)) return reject("Distance is not possible in that run time");
+    // The referee doesn't take the game's word for anything: it replays the run from its seed and the recorded
+    // steering, tick by tick, with the same simulation the game ran (public/js/sim.js). Distance, near misses,
+    // Stardust, power-ups and lives all come from that replay. A run can't have more ticks than the session had time.
+    const maxTicks = Math.ceil(((now() - r.t0 + CLOCK_SLACK) / 1000) * Sim.HZ);
+    const rep = replay({ seed: Sim.seedOf(runId), bank: r.bank || 0, inputs: b.inputs, maxTicks });
+    if (!rep) return reject("The run's recorded inputs are missing, malformed, or longer than the session existed");
+    const { meters, durationMs } = rep;
+    if (Number.isInteger(b.meters) && b.meters !== meters) console.warn("run replay differs from the game's claim", { claimed: b.meters, replayed: meters });
 
     // Quests, badges, the streak and streak lives are kept per pilot account, so they follow the player to any device.
-    // The game reports its counters; the server caps each one to what the validated run time makes plausible.
-    const num = (v, cap) => Math.max(0, Math.min(cap, Math.floor(Number(v) || 0)));
-    const secs = Math.floor(durationMs / 1000);
-    const run = { meters, durationMs, stardust: num(b.stardust, 25 * secs + 25), powerups: num(b.powerups, secs + 2), horns: num(b.horns, secs / 5 + 1),
-      nearMisses: num(b.nearMisses, Traits.maxNearMisses(meters)), livesUsed: num(b.livesUsed, 99) };
+    const run = { meters, durationMs, stardust: rep.stardust, powerups: rep.powerups, horns: rep.horns, nearMisses: Math.min(rep.nearMisses, Traits.maxNearMisses(meters)), livesUsed: rep.livesUsed };   // (the realm's own cap)
     // Points: 1 per metre + 50 per near miss (the game's own rule, from traits.js)
     const points = Traits.computeScore(meters, run.nearMisses);
     let earned = null;
     const qrec = await mutate(store, questKey(id), (v) => {
-      const spent = Math.min(v.lives || 0, num(b.bankLivesUsed, 99));
+      const spent = Math.min(v.lives || 0, rep.bankLivesUsed);
       const out = Quests.progressRun({ ...v, lives: (v.lives || 0) - spent }, Quests.runStats(run), now());
       earned = out.result;
       return { ...out.rec, pin: v.pin || null };

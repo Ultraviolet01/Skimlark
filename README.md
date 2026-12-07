@@ -16,7 +16,7 @@ checks each run itself and keeps the public Ranks, pilot cards, quests and 26 ba
 | **Demo video** | Under 2 minutes, linked on the DoraHacks submission |
 
 > **Short description:** Skimlark is an arcade space-dodge game whose leaderboard lives in a Gno realm. A server
-> referee checks each run is physically possible and signs a ticket; the player's own Adena wallet submits it; the
+> referee replays each run from its recorded steering and signs a ticket; the player's own Adena wallet submits it; the
 > realm verifies the signature, chain, owner and replay itself, then updates the on-chain Ranks, quests and badges.
 
 ---
@@ -50,9 +50,9 @@ checks each run itself and keeps the public Ranks, pilot cards, quests and 26 ba
 ## What makes it interesting on Gno.land
 
 ### 1. The realm referees the leaderboard itself
-A browser can be tampered with, so a score is not taken at face value. The server checks the run was possible (distance
-against real elapsed time, near-miss limits) and signs a **ticket** with its ed25519 referee key. The player's own
-wallet submits it, and the realm (`SubmitRun`) refuses it unless:
+A browser can be tampered with, so the game's own report of a score is never used. Instead the referee **replays the
+run** (see below) and signs a **ticket** for what the replay flew, with its ed25519 referee key. The player's own wallet
+submits it, and the realm (`SubmitRun`) refuses it unless:
 
 | The realm checks | So it stops |
 |---|---|
@@ -64,11 +64,26 @@ wallet submits it, and the realm (`SubmitRun`) refuses it unless:
 
 The realm recomputes the points, then updates the pilot's best run, totals, streak and badges, and emits a `run` event.
 
-**Known limit.** The referee checks that a run is *possible*, not that it was *played*. The game reports its own
-distance, so a player who calls the API directly can start a run, wait, and claim close to the maximum distance for
-that time. Such a ticket is signed and the realm accepts it. Everything after the referee is enforced on-chain, but the
-claim itself is only plausibility-checked. The fix is on the roadmap: server-seeded runs whose inputs are replayed by
-the referee before it signs.
+**The replay: a score has to be flown.** Everything that decides a score (steering, rocks, collisions, near misses,
+pickups, lives, distance) is one deterministic simulation, `public/js/sim.js`, run by the browser to play and by the
+server to check. It uses a seeded random generator and fixed 60 Hz ticks, and only `+ − × ÷` and `√` touch the
+numbers, which IEEE 754 makes bit-identical in every JavaScript engine.
+
+1. **The server picks the layout.** Starting a run returns a signed run ID; its hash seeds the simulation, so the
+   rocks and pickups are the server's choice and every run has a different layout.
+2. **The game records the steering.** Each tick, it stores where the player steered the rocket (in 1/64 units).
+   The log is delta-coded and run-length packed: about 1.5 KB per minute of flight.
+3. **The referee replays it.** On finish, the server runs the same simulation with the same seed and inputs, tick by
+   tick, and takes the distance, near misses, Stardust, power-ups and lives from the replay. Numbers the game sends are
+   ignored. The simulation caps how far the rocket moves per tick, so a log can't teleport it. A log can't hold more
+   ticks than the session has existed. Inputs recorded on one layout are scored against this run's rocks.
+
+So calling the API directly gets you nothing the game wouldn't: the only way to a big score is a log of steering that
+actually survives this run's rocks. Tested in `test/server.test.mjs` (inflated claims, borrowed and over-long logs) and
+in the browser test, where a real mouse-steered run and the server's replay agree to the metre.
+
+**What remains.** Like any game, a program that plays well itself (an aimbot reading the page) could fly a real run.
+Seeds are known once a run starts, so that bot would still have to dodge in real time, within the session's clock.
 
 ### 2. Six months of quests and 26 badges, on-chain
 Quests run from Dec 2026 to Jun 2027: 3 dailies (easy, medium, hard) and 1 weekly, never repeating. Each ticket also
@@ -103,7 +118,7 @@ flowchart LR
         Adena["Adena wallet"]
     end
     subgraph Vercel["Vercel"]
-        Api["Referee API<br/>validates runs,<br/>signs tickets"]
+        Api["Referee API<br/>replays runs,<br/>signs tickets"]
         Redis[("Upstash Redis<br/>sessions, quests,<br/>streak lives")]
     end
     Realm[("Gno.land realm: arcade<br/>Ranks, pilots, quests,<br/>badges")]
@@ -119,8 +134,10 @@ flowchart LR
 | What | Where |
 |---|---|
 | The realm | `realm/arcade.gno` (runs, tickets, admin), `badges.gno`, `badges_gen.gno`, `render.gno` |
+| Replay tests | `test/server.test.mjs`, `test/pilot.mjs` (an autopilot that flies real runs through the simulation) |
 | Realm tests | `realm/arcade_test.gno`, `realm/filetests/z_arcade_filetest.gno` (a full session: forged, replayed, wrong-chain and stolen tickets refused) |
-| Game, quests, UI | `public/js/` (`game.js`, `quests.js`, `ui.js`) |
+| The run's simulation (shared by the game and the referee's replay) | `public/js/sim.js` |
+| Game drawing, quests, UI | `public/js/` (`game.js`, `pickups.js`, `quests.js`, `ui.js`) |
 | Adena (connect, sign, `DoContract`, RPC reads) | `public/js/wallet.js` |
 | Referee API and tickets | `server/core.mjs`, `server/ticket.mjs`, `server/adena.mjs` (ADR-036 signature check) |
 | Storage | `server/store.mjs` (Upstash Redis with compare-and-swap) |
@@ -138,7 +155,6 @@ badges, ranks) is in the realm.
   connect, fly, auto-save (checks the exact `SubmitRun` message), Ranks, quests, disconnect.
 
 ## Roadmap (after the hackathon)
-- Replay verification: the server seeds each run, the game sends its inputs, and the referee re-simulates the run before signing, so a score must actually be flown.
 - Mainnet deployment of the realm when Gno.land mainnet opens, with the same referee model.
 - A GRC721 trophy for Platinum badges, and season 2 quests.
 - Weekly tournaments with GNOT prize pools paid by the realm.
