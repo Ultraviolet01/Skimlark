@@ -56,13 +56,19 @@ wallet submits it, and the realm (`SubmitRun`) refuses it unless:
 
 | The realm checks | So it stops |
 |---|---|
-| the ed25519 signature matches the referee key | forged or edited scores |
+| the ed25519 signature matches the referee key | scores edited after the referee signed them, or tickets not made by the referee |
 | the ticket's player is the calling wallet (`cur.Previous().Address()`) | submitting someone else's run |
 | the ticket's chain ID is this chain (`runtime.ChainID()`) | replaying testnet runs on mainnet |
 | the run ID was never seen | submitting a run twice |
 | near misses ≤ metres/5 + 3, zone, lives, day ranges | impossible numbers |
 
 The realm recomputes the points, then updates the pilot's best run, totals, streak and badges, and emits a `run` event.
+
+**Known limit.** The referee checks that a run is *possible*, not that it was *played*. The game reports its own
+distance, so a player who calls the API directly can start a run, wait, and claim close to the maximum distance for
+that time. Such a ticket is signed and the realm accepts it. Everything after the referee is enforced on-chain, but the
+claim itself is only plausibility-checked. The fix is on the roadmap: server-seeded runs whose inputs are replayed by
+the referee before it signs.
 
 ### 2. Six months of quests and 26 badges, on-chain
 Quests run from Dec 2026 to Jun 2027: 3 dailies (easy, medium, hard) and 1 weekly, never repeating. Each ticket also
@@ -132,6 +138,7 @@ badges, ranks) is in the realm.
   connect, fly, auto-save (checks the exact `SubmitRun` message), Ranks, quests, disconnect.
 
 ## Roadmap (after the hackathon)
+- Replay verification: the server seeds each run, the game sends its inputs, and the referee re-simulates the run before signing, so a score must actually be flown.
 - Mainnet deployment of the realm when Gno.land mainnet opens, with the same referee model.
 - A GRC721 trophy for Platinum badges, and season 2 quests.
 - Weekly tournaments with GNOT prize pools paid by the realm.
