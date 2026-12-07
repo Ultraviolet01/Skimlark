@@ -1,0 +1,175 @@
+1
+00:00:00,300 --> 00:00:01,492
+This is Skimlark.
+
+2
+00:00:01,492 --> 00:00:05,559
+A 3D space-dodge game where every run is refereed, signed,
+
+3
+00:00:05,559 --> 00:00:07,382
+and saved on Gno dot land.
+
+4
+00:00:07,800 --> 00:00:08,652
+Pick a pilot:
+
+5
+00:00:08,652 --> 00:00:10,160
+Rookie, Blaster or Ace.
+
+6
+00:00:10,160 --> 00:00:12,258
+Then connect your wallet to fly.
+
+7
+00:00:12,700 --> 00:00:13,599
+Tap Connect.
+
+8
+00:00:13,599 --> 00:00:15,322
+Adena opens right away.
+
+9
+00:00:15,322 --> 00:00:20,042
+Sign one free message, and every run you fly is saved on-chain.
+
+10
+00:00:20,042 --> 00:00:21,915
+No forms, no extra pages.
+
+11
+00:00:22,200 --> 00:00:24,624
+Steer with your mouse, touch, or keys.
+
+12
+00:00:24,624 --> 00:00:28,835
+Every metre is a point, and every near miss, scraping past a rock,
+
+13
+00:00:28,835 --> 00:00:30,111
+is worth fifty more.
+
+14
+00:00:30,111 --> 00:00:33,875
+Stardust buys extra lives, and power-ups like dash, magnet,
+
+15
+00:00:33,875 --> 00:00:35,917
+slow-mo and nova change the run.
+
+16
+00:00:36,100 --> 00:00:37,594
+Fly through five zones,
+
+17
+00:00:37,594 --> 00:00:41,426
+from the Asteroid Belt and Galactic Drift to the Milky Way.
+
+18
+00:00:41,426 --> 00:00:43,310
+The speed never stops rising.
+
+19
+00:00:43,700 --> 00:00:46,541
+When the run ends, the save starts by itself.
+
+20
+00:00:46,541 --> 00:00:48,183
+Adena asks you to approve,
+
+21
+00:00:48,183 --> 00:00:51,593
+and your own wallet sends the run to Skimlark's realm.
+
+22
+00:00:52,199 --> 00:00:53,806
+So why trust the board?
+
+23
+00:00:53,806 --> 00:00:58,208
+A server referee checks the run was possible in the time flown,
+
+24
+00:00:58,208 --> 00:01:01,003
+and signs a ticket with its ed25519 key.
+
+25
+00:01:01,003 --> 00:01:03,518
+Then the realm verifies it on-chain:
+
+26
+00:01:03,518 --> 00:01:07,920
+the referee's signature, that the player is the calling wallet,
+
+27
+00:01:07,920 --> 00:01:10,575
+the chain ID, and that the run is new.
+
+28
+00:01:10,575 --> 00:01:13,789
+Forged, stolen or replayed scores are refused.
+
+29
+00:01:14,399 --> 00:01:16,374
+There are six months of quests:
+
+30
+00:01:16,374 --> 00:01:19,496
+three dailies and a weekly, every day until June.
+
+31
+00:01:19,496 --> 00:01:21,662
+Keep a streak to bank extra lives,
+
+32
+00:01:21,662 --> 00:01:25,739
+and earn twenty-six badges in bronze, silver, gold and platinum.
+
+33
+00:01:25,739 --> 00:01:28,287
+The realm records every quest and badge.
+
+34
+00:01:28,499 --> 00:01:31,083
+The Ranks screen reads live from the realm,
+
+35
+00:01:31,083 --> 00:01:35,170
+and the realm renders its own leaderboard and pilot cards in gnoweb,
+
+36
+00:01:35,170 --> 00:01:36,371
+for anyone to check.
+
+37
+00:01:37,299 --> 00:01:38,297
+Under the hood:
+
+38
+00:01:38,297 --> 00:01:42,152
+nearly nine hundred lines of Gno with unit and file tests,
+
+39
+00:01:42,152 --> 00:01:44,079
+twenty-five JavaScript tests,
+
+40
+00:01:44,079 --> 00:01:47,004
+and a browser test that plays the real game.
+
+41
+00:01:47,004 --> 00:01:49,929
+It's live on the Gno dot land testnet today.
+
+42
+00:01:53,399 --> 00:01:54,014
+Skimlark.
+
+43
+00:01:54,014 --> 00:01:56,130
+Ride, dodge, survive, on-chain.
+
+44
+00:01:56,130 --> 00:01:58,861
+Play now at skimlark dot vercel dot app.
