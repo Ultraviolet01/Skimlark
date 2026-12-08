@@ -11,28 +11,43 @@
 <meta property="og:image" content="logo-512.png">
 <!-- Start downloading three.js and every game script at once (they still run in order, below) -->
 <link rel="preconnect" href="https://cdnjs.cloudflare.com">
-<link rel="preload" as="script" href="vendor/three.min.js?v=20261207r">
-<link rel="preload" as="script" href="js/config.js?v=20261207r">
-<link rel="preload" as="script" href="js/traits.js?v=20261207r">
-<link rel="preload" as="script" href="js/sim.js?v=20261207r">
-<link rel="preload" as="script" href="js/quests.js?v=20261207r">
-<link rel="preload" as="script" href="js/demo.js?v=20261207r">
-<link rel="preload" as="script" href="js/audio.js?v=20261207r">
-<link rel="preload" as="script" href="js/art.js?v=20261207r">
-<link rel="preload" as="script" href="js/looks.js?v=20261207r">
-<link rel="preload" as="script" href="js/card.js?v=20261207r">
-<link rel="preload" as="script" href="js/scenery.js?v=20261207r">
-<link rel="preload" as="script" href="js/pickups.js?v=20261207r">
-<link rel="preload" as="script" href="js/game.js?v=20261207r">
-<link rel="preload" as="script" href="js/wallet.js?v=20261207r">
-<link rel="preload" as="script" href="js/ui.js?v=20261207r">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bungee&family=Chakra+Petch:wght@500;600;700&display=swap" media="print" onload="this.media='all'">
-<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bungee&family=Chakra+Petch:wght@500;600;700&display=swap"></noscript>
-<link rel="stylesheet" href="css/style.css?v=20261207r">
+<link rel="preload" as="script" href="vendor/three.min.js?v=20261208a">
+<link rel="preload" as="script" href="js/config.js?v=20261208a">
+<link rel="preload" as="script" href="js/traits.js?v=20261208a">
+<link rel="preload" as="script" href="js/sim.js?v=20261208a">
+<link rel="preload" as="script" href="js/quests.js?v=20261208a">
+<link rel="preload" as="script" href="js/demo.js?v=20261208a">
+<link rel="preload" as="script" href="js/audio.js?v=20261208a">
+<link rel="preload" as="script" href="js/art.js?v=20261208a">
+<link rel="preload" as="script" href="js/looks.js?v=20261208a">
+<link rel="preload" as="script" href="js/card.js?v=20261208a">
+<link rel="preload" as="script" href="js/scenery.js?v=20261208a">
+<link rel="preload" as="script" href="js/pickups.js?v=20261208a">
+<link rel="preload" as="script" href="js/game.js?v=20261208a">
+<link rel="preload" as="script" href="js/wallet.js?v=20261208a">
+<link rel="preload" as="script" href="js/ui.js?v=20261208a">
+<!-- Fonts served from this site (no extra connections to other servers) -->
+<link rel="preload" as="font" type="font/woff2" href="fonts/bungee-400.woff2" crossorigin>
+<link rel="preload" as="font" type="font/woff2" href="fonts/chakra-petch-600.woff2" crossorigin>
+<style>
+@font-face{font-family:"Bungee";font-weight:400;font-display:swap;src:url(fonts/bungee-400.woff2) format("woff2")}
+@font-face{font-family:"Chakra Petch";font-weight:500;font-display:swap;src:url(fonts/chakra-petch-500.woff2) format("woff2")}
+@font-face{font-family:"Chakra Petch";font-weight:600;font-display:swap;src:url(fonts/chakra-petch-600.woff2) format("woff2")}
+@font-face{font-family:"Chakra Petch";font-weight:700;font-display:swap;src:url(fonts/chakra-petch-700.woff2) format("woff2")}
+/* Loading screen: shown at once, before any script, and faded out when the home screen is ready */
+#boot{position:fixed;inset:0;z-index:100;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;
+  background:radial-gradient(ellipse at 50% 40%,#1a1446 0%,#070818 60%,#04050f 100%);transition:opacity .45s}
+#boot.gone{opacity:0;pointer-events:none}
+#boot img{width:96px;height:96px;animation:bootbob 1.6s ease-in-out infinite}
+#boot .t{font:400 34px "Bungee",system-ui,sans-serif;letter-spacing:3px;color:#fff}
+#boot .bar{width:220px;height:6px;border-radius:3px;background:rgba(255,255,255,.12);overflow:hidden}
+#boot .bar i{display:block;height:100%;width:4%;border-radius:3px;background:linear-gradient(90deg,#4fd1c5,#ffb84d);transition:width .25s}
+@keyframes bootbob{50%{transform:translateY(-8px)}}
+</style>
+<link rel="stylesheet" href="css/style.css?v=20261208a">
 </head>
 <body>
+<div id="boot"><img src="logo.svg" alt=""><div class="t">SKIMLARK</div><div class="bar"><i id="bootBar"></i></div></div>
 <!-- In-game HUD -->
 <div id="hud">
   <div id="dist">0 pts</div>
@@ -346,21 +361,29 @@ window.addEventListener("error", function (e) {
 });
 function loadScript(src, ok, fail) {
   var s = document.createElement("script");
-  s.src = src + "?v=20261207r"; s.onload = ok; s.onerror = fail;
+  s.src = src + "?v=20261208a"; s.onload = ok; s.onerror = fail;
   document.head.appendChild(s);
+}
+var bootTotal = 15, bootDone = 0;
+function bootTick() { bootDone++; var b = document.getElementById("bootBar"); if (b) b.style.width = Math.min(96, 4 + 92 * bootDone / bootTotal) + "%"; }
+function bootEnd() {
+  var el = document.getElementById("boot"); if (!el) return;
+  document.getElementById("bootBar").style.width = "100%";
+  requestAnimationFrame(function () { requestAnimationFrame(function () { el.classList.add("gone"); setTimeout(function () { el.remove(); }, 600); }); });
 }
 function loadAll(list, done) {
   if (!list.length) return done();
-  loadScript(list[0], function () { loadAll(list.slice(1), done); }, function () { showError("Could not load " + list[0]); });
+  loadScript(list[0], function () { bootTick(); loadAll(list.slice(1), done); }, function () { showError("Could not load " + list[0]); });
 }
 function boot() {
   loadAll(["js/config.js", "js/traits.js", "js/sim.js", "js/quests.js", "js/demo.js", "js/audio.js", "js/art.js", "js/looks.js", "js/card.js", "js/scenery.js", "js/pickups.js", "js/game.js", "js/wallet.js", "js/ui.js"], function () {
-    try { SkimUI.start(); } catch (e) { showError("Game failed to start: " + e.message); }
+    try { SkimUI.start(); bootEnd(); } catch (e) { bootEnd(); showError("Game failed to start: " + e.message); }
   });
 }
 // Load three.js from cdnjs, fall back to jsDelivr, otherwise tell the user why nothing shows.
-loadScript("vendor/three.min.js", boot, function () {
-  loadScript("https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js", boot, function () {
+loadScript("vendor/three.min.js", function () { bootTick(); boot(); }, function () {
+  loadScript("https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js", function () { bootTick(); boot(); }, function () {
+    bootEnd();
     showError("Could not load three.js. Check your connection or any ad/content blocker, then refresh.");
   });
 });

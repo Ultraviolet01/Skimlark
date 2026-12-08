@@ -991,13 +991,18 @@
     }
 
     // Prepare every material once now, so the first crash or debris doesn't freeze the game
+    // Done off screen into a tiny render target, a moment after the home screen is up, so it doesn't hold up loading.
     function warmUp() {
+      const rt = new THREE.WebGLRenderTarget(4, 4);
       const temp = [new THREE.Mesh(rockGeos[0], rockMat), new THREE.Mesh(rockGeos[1], radarMat)].concat(Object.values(debris).map(d => new THREE.Mesh(d.geo, d.mat)));
       ramGlow.visible = true;
       temp.forEach((m, i) => { m.position.set(i * 3 - 3, 0, -40); scene.add(m); });
       renderer.compile(scene, camera);
+      renderer.setRenderTarget(rt);
       renderer.render(scene, camera);
+      renderer.setRenderTarget(null);
       temp.forEach(m => scene.remove(m));
+      rt.dispose();
       ramGlow.visible = false;
     }
 
@@ -1011,8 +1016,8 @@
     }
     camera.position.set(0, 2.7, baseCamZ);
     hud.root.style.display = "none";
-    warmUp();
     frame();
+    (window.requestIdleCallback || (f => setTimeout(f, 300)))(() => { if (state === "menu") warmUp(); }, { timeout: 1500 });
 
     return {
       // opts: { riderCanvas, riderPoses: { side, back }, look, bestToBeat, bankLives }
