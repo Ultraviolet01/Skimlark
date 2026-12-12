@@ -149,10 +149,10 @@ badges, ranks) is in the realm.
 ## Quality and testing
 - **Realm:** `gno test` unit tests plus an end-to-end filetest that plays a whole session against the realm;
   `gno lint` clean. It was also run on a local `gnodev` chain with real `gnokey` transactions before the testnet deploy.
-- **JavaScript:** 25 tests (`npm test`): API, storage, Vercel entry, Adena signature check against Adena's own SDK
+- **JavaScript:** 26 tests (`npm test`): API, storage, the referee's replay (exact match, forged, stolen and over-long logs refused), Vercel entry, Adena signature check against Adena's own SDK
   output, tickets matching the realm's fixtures, quests and badges.
 - **Browser:** `test/e2e.mjs` plays the real game in Chromium with a stand-in Adena that signs with a real key:
-  connect, fly, auto-save (checks the exact `SubmitRun` message), Ranks, quests, disconnect.
+  connect, fly, check that the server's replay equals the run the game flew, auto-save (checks the exact `SubmitRun` message), Ranks, quests, disconnect.
 
 ## Roadmap (after the hackathon)
 - Mainnet deployment of the realm when Gno.land mainnet opens, with the same referee model.
