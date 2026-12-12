@@ -123,9 +123,9 @@ flowchart LR
     end
     Realm[("Gno.land realm: arcade<br/>Ranks, pilots, quests,<br/>badges")]
     Game -- "1. Connect: sign a free message" --> Adena
-    Game -- "2. start / finish run" --> Api
+    Game -- "2. start run, finish run with steering log" --> Api
     Api <--> Redis
-    Api -- "3. points + signed ticket" --> Game
+    Api -- "3. seed, then replayed points + signed ticket" --> Game
     Game -- "4. auto-save" --> Adena
     Adena -- "5. SubmitRun(ticket, sig)" --> Realm
     Game -- "6. Top(100) via RPC" --> Realm
