@@ -112,23 +112,29 @@ Tier thresholds are written once in `public/js/quests.js`; `node scripts/gen-bad
 ## How it fits together
 
 ```mermaid
-flowchart LR
+flowchart TB
     subgraph Browser["Player's browser"]
         Game["Game<br/>three.js, quests, Ranks"]
         Adena["Adena wallet"]
     end
-    subgraph Vercel["Vercel"]
-        Api["Referee API<br/>replays runs,<br/>signs tickets"]
-        Redis[("Upstash Redis<br/>sessions, quests,<br/>streak lives")]
+    subgraph Realm["Gno.land realm: arcade (the source of truth)"]
+        Submit["SubmitRun(ticket, sig)<br/>checks signature, chain, caller<br/>and run id (no replays)"]
+        State[("Ranks, pilots,<br/>quests, 26 badges<br/>(AVL trees)")]
+        Read["Top(n) and Render(path)<br/>public reads"]
+        Submit --> State
+        State --> Read
     end
-    Realm[("Gno.land realm: arcade<br/>Ranks, pilots, quests,<br/>badges")]
+    subgraph Vercel["Vercel (helper, not the authority)"]
+        Api["Referee API<br/>replays runs,<br/>signs tickets"]
+        Redis[("Upstash Redis<br/>sessions, streak lives")]
+        Api <--> Redis
+    end
     Game -- "1. Connect: sign a free message" --> Adena
     Game -- "2. start run, finish run with steering log" --> Api
-    Api <--> Redis
     Api -- "3. seed, then replayed points + signed ticket" --> Game
     Game -- "4. auto-save" --> Adena
-    Adena -- "5. SubmitRun(ticket, sig)" --> Realm
-    Game -- "6. Top(100) via RPC" --> Realm
+    Adena == "5. SubmitRun" ==> Submit
+    Read == "6. Top(100) via RPC" ==> Game
 ```
 
 | What | Where |
