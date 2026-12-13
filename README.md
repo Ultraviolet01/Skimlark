@@ -9,7 +9,7 @@ checks each run itself and keeps the public Ranks, pilot cards, quests and 26 ba
 | | |
 |---|---|
 | **Play** | https://skimlark.vercel.app |
-| **Realm (testnet `onyx-1`)** | `gno.land/r/g1yxs2c8n6hduxna60qll6774clduk3pvfwn660s/arcade` |
+| **Realm (testnet `onyx-1`)** | https://latest.testnets.gno.land/r/g1yxs2c8n6hduxna60qll6774clduk3pvfwn660s/arcade (path: `gno.land/r/g1yxs2c8n6hduxna60qll6774clduk3pvfwn660s/arcade`) |
 | **Deploy tx** | `tv9mx/ehAFhe24GYmRQyJGGL6JykkiBxw0TXSzd+vqE=` (block 1,675,529) |
 | **Realm admin** | `g1exp9dk6dlmsjchf2ppyet6h8w2derp6p45292d` |
 | **Code** | https://github.com/Ultraviolet01/Skimlark |
