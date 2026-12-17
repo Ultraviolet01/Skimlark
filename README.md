@@ -11,7 +11,8 @@ checks each run itself and keeps the public Ranks, pilot cards, quests and 26 ba
 | **Play** | https://skimlark.vercel.app |
 | **Realm (testnet `onyx-1`)** | https://latest.testnets.gno.land/r/g1yxs2c8n6hduxna60qll6774clduk3pvfwn660s/arcade (path: `gno.land/r/g1yxs2c8n6hduxna60qll6774clduk3pvfwn660s/arcade`) |
 | **Deploy tx** | `tv9mx/ehAFhe24GYmRQyJGGL6JykkiBxw0TXSzd+vqE=` (block 1,675,529) |
-| **Realm (mainnet `gnoland-1`)** | https://gno.land/r/g1yxs2c8n6hduxna60qll6774clduk3pvfwn660s/arcade, same code as the testnet realm, enabled after the GPAS review. The live game still submits to the testnet realm, so this one has no runs yet. |
+| **Realm (mainnet `gnoland-1`)** | https://gno.land/r/g1yxs2c8n6hduxna60qll6774clduk3pvfwn660s/arcade, same code as the testnet realm, enabled after the GPAS review. Played from the mainnet game below; first run on-chain: Felix, 2,215 points. |
+| **Play on mainnet** | https://skimlark-mainnet.vercel.app (same game, saves to the mainnet realm; needs a little mainnet GNOT for the save) |
 | **Mainnet deploy tx** | `HvGvaRUcYs/JPqSb1Pay5G4WLTNDP7um35TDlDeTvlY=` (block 2,328,845) |
 | **Realm admin** | `g1exp9dk6dlmsjchf2ppyet6h8w2derp6p45292d` |
 | **Code** | https://github.com/Ultraviolet01/Skimlark |
@@ -163,7 +164,6 @@ badges, ranks) is in the realm.
   connect, fly, check that the server's replay equals the run the game flew, auto-save (checks the exact `SubmitRun` message), Ranks, quests, disconnect.
 
 ## Roadmap (after the hackathon)
-- Point the game at the mainnet realm (the realm is already deployed there), with a fresh referee key.
 - A GRC721 trophy for Platinum badges, and season 2 quests.
 - Weekly tournaments with GNOT prize pools paid by the realm.
 - A small SDK so other games can reuse the referee + ticket pattern.
