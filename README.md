@@ -163,7 +163,7 @@ badges, ranks) is in the realm.
   connect, fly, check that the server's replay equals the run the game flew, auto-save (checks the exact `SubmitRun` message), Ranks, quests, disconnect.
 
 ## Roadmap (after the hackathon)
-- Mainnet deployment of the realm when Gno.land mainnet opens, with the same referee model.
+- Point the game at the mainnet realm (the realm is already deployed there), with a fresh referee key.
 - A GRC721 trophy for Platinum badges, and season 2 quests.
 - Weekly tournaments with GNOT prize pools paid by the realm.
 - A small SDK so other games can reuse the referee + ticket pattern.
