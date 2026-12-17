@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex"><title>Skimlark realm admin</title>
+<style>body{font:16px/1.5 system-ui,sans-serif;background:#0b0e14;color:#e8e6df;max-width:640px;margin:40px auto;padding:0 16px}
+code{background:#1a1f2b;padding:2px 6px;border-radius:4px;word-break:break-all}button{font:inherit;padding:12px 18px;border-radius:8px;border:0;background:#ffb44d;color:#2a1405;font-weight:700;cursor:pointer}
+#log{white-space:pre-wrap;margin-top:18px;background:#121723;border-radius:8px;padding:12px;min-height:3em}</style></head>
+<body>
+<h1>Realm admin: set the referee key</h1>
+<p>Calls <code>SetReferee</code> on the <b>mainnet</b> realm (<code>gnoland-1</code>). Only the realm admin wallet can succeed; anyone else is refused by the realm.</p>
+<p>Realm: <code id="realm"></code><br>New referee key: <code id="key"></code></p>
+<p><button id="go">Connect Adena and set the referee</button></p>
+<div id="log"></div>
+<script>
+(function () {
+  var CHAIN = "gnoland-1";
+  var REALM = "gno.land/r/g1yxs2c8n6hduxna60qll6774clduk3pvfwn660s/arcade";
+  var ADMIN = "g1exp9dk6dlmsjchf2ppyet6h8w2derp6p45292d";
+  var KEY = "252d4d31a5cc0e3f7e1f852a495abdda0e145ed9c982abbf949ff6b5aa64eb62";
+  var $ = function (id) { return document.getElementById(id); };
+  $("realm").textContent = REALM; $("key").textContent = KEY;
+  var log = function (m) { $("log").textContent += m + "\n"; };
+  var ok = function (r) { return r && (r.code === 0 || r.status === "success"); };
+  async function adena() { for (var t = 0; !window.adena && t < 3000; t += 100) await new Promise(function (r) { setTimeout(r, 100); }); return window.adena; }
+  $("go").onclick = async function () {
+    $("log").textContent = "";
+    try {
+      var a = await adena();
+      if (!a) return log("Adena isn't installed in this browser.");
+      var est = await a.AddEstablish("Skimlark admin");
+      if (!ok(est)) return log("Adena didn't connect: " + ((est && est.message) || "cancelled"));
+      var acc = await a.GetAccount();
+      var addr = acc && acc.data && acc.data.address;
+      log("Wallet: " + addr);
+      if (addr !== ADMIN) return log("This is not the admin wallet (" + ADMIN + "). Switch the account in Adena and try again.");
+      var net = a.GetNetwork ? await a.GetNetwork().catch(function () { return null; }) : null;
+      var cur = (net && net.data && net.data.chainId) || (acc.data && acc.data.chainId);
+      if (cur !== CHAIN) {
+        var sw = a.SwitchNetwork ? await a.SwitchNetwork(CHAIN).catch(function () { return null; }) : null;
+        if (!ok(sw)) return log("Switch Adena to the mainnet network (" + CHAIN + "), then try again.");
+      }
+      log("Network: " + CHAIN + ". Approve the transaction in Adena...");
+      var r = await a.DoContract({
+        messages: [{ type: "/vm.m_call", value: { caller: addr, send: "", pkg_path: REALM, func: "SetReferee", args: [KEY] } }],
+        gasFee: 1000000, gasWanted: 10000000, memo: "Skimlark: set referee key"
+      });
+      if (!ok(r)) return log("Not done: " + ((r && r.message) || "") + " " + JSON.stringify((r && r.data) || ""));
+      log("Done. Transaction: " + ((r.data && r.data.hash) || "(sent)") + "\nTell Claude, who will check Referee() on-chain.");
+    } catch (e) { log("Error: " + (e && e.message || e)); }
+  };
+})();
+</script></body></html>
