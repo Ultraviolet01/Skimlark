@@ -11,21 +11,21 @@
 <meta property="og:image" content="logo-512.png">
 <!-- Start downloading three.js and every game script at once (they still run in order, below) -->
 <link rel="preconnect" href="https://cdnjs.cloudflare.com">
-<link rel="preload" as="script" href="vendor/three.min.js?v=20261208a">
-<link rel="preload" as="script" href="js/config.js?v=20261208a">
-<link rel="preload" as="script" href="js/traits.js?v=20261208a">
-<link rel="preload" as="script" href="js/sim.js?v=20261208a">
-<link rel="preload" as="script" href="js/quests.js?v=20261208a">
-<link rel="preload" as="script" href="js/demo.js?v=20261208a">
-<link rel="preload" as="script" href="js/audio.js?v=20261208a">
-<link rel="preload" as="script" href="js/art.js?v=20261208a">
-<link rel="preload" as="script" href="js/looks.js?v=20261208a">
-<link rel="preload" as="script" href="js/card.js?v=20261208a">
-<link rel="preload" as="script" href="js/scenery.js?v=20261208a">
-<link rel="preload" as="script" href="js/pickups.js?v=20261208a">
-<link rel="preload" as="script" href="js/game.js?v=20261208a">
-<link rel="preload" as="script" href="js/wallet.js?v=20261208a">
-<link rel="preload" as="script" href="js/ui.js?v=20261208a">
+<link rel="preload" as="script" href="vendor/three.min.js?v=20261217a">
+<link rel="preload" as="script" href="js/config.js?v=20261217a">
+<link rel="preload" as="script" href="js/traits.js?v=20261217a">
+<link rel="preload" as="script" href="js/sim.js?v=20261217a">
+<link rel="preload" as="script" href="js/quests.js?v=20261217a">
+<link rel="preload" as="script" href="js/demo.js?v=20261217a">
+<link rel="preload" as="script" href="js/audio.js?v=20261217a">
+<link rel="preload" as="script" href="js/art.js?v=20261217a">
+<link rel="preload" as="script" href="js/looks.js?v=20261217a">
+<link rel="preload" as="script" href="js/card.js?v=20261217a">
+<link rel="preload" as="script" href="js/scenery.js?v=20261217a">
+<link rel="preload" as="script" href="js/pickups.js?v=20261217a">
+<link rel="preload" as="script" href="js/game.js?v=20261217a">
+<link rel="preload" as="script" href="js/wallet.js?v=20261217a">
+<link rel="preload" as="script" href="js/ui.js?v=20261217a">
 <!-- Fonts served from this site (no extra connections to other servers) -->
 <link rel="preload" as="font" type="font/woff2" href="fonts/bungee-400.woff2" crossorigin>
 <link rel="preload" as="font" type="font/woff2" href="fonts/chakra-petch-600.woff2" crossorigin>
@@ -44,7 +44,7 @@
 #boot .bar i{display:block;height:100%;width:4%;border-radius:3px;background:linear-gradient(90deg,#4fd1c5,#ffb84d);transition:width .25s}
 @keyframes bootbob{50%{transform:translateY(-8px)}}
 </style>
-<link rel="stylesheet" href="css/style.css?v=20261208a">
+<link rel="stylesheet" href="css/style.css?v=20261217a">
 </head>
 <body>
 <div id="boot"><img src="logo.svg" alt=""><div class="t">SKIMLARK</div><div class="bar"><i id="bootBar"></i></div></div>
@@ -361,7 +361,7 @@ window.addEventListener("error", function (e) {
 });
 function loadScript(src, ok, fail) {
   var s = document.createElement("script");
-  s.src = src + "?v=20261208a"; s.onload = ok; s.onerror = fail;
+  s.src = src + "?v=20261217a"; s.onload = ok; s.onerror = fail;
   document.head.appendChild(s);
 }
 var bootTotal = 15, bootDone = 0;

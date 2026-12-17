@@ -8,7 +8,7 @@
   const GAS_WANTED = 10000000;     // generous ceiling; only the gas actually used is charged
   const GAS_FEE = 1000000;         // ugnot (1 GNOT); the testnet faucet covers many runs
 
-  const ok = (r) => r && (r.status === "success" || /SUCCESS|ALREADY_CONNECTED/.test(String(r.type || "")));
+  const ok = (r) => r && (r.status === "success" || r.code === 0 || /SUCCESS|ALREADY_CONNECTED/.test(String(r.type || "")));
   const why = (r, fallback) => {
     const t = String((r && (r.type || r.message)) || "");
     if (/REJECT/i.test(t)) return "You cancelled it in Adena.";
@@ -30,14 +30,14 @@
     const a = await adena();
     if (!a) throw new Error("Adena isn't installed. Get it from adena.app, then reload this page.");
     const est = await a.AddEstablish("Skimlark");
-    if (!ok(est)) throw new Error(why(est, "Adena didn't connect."));
+    if (!ok(est)) { console.warn("Adena AddEstablish", est); throw new Error(why(est, "Adena didn't connect.") + (est && est.type ? " (Adena: " + est.type + ")" : "")); }
     let acc = await a.GetAccount();
     if (!ok(acc) || !acc.data || !acc.data.address) throw new Error(why(acc, "Couldn't read your Adena account."));
     let current = acc.data.chainId;
     if (a.GetNetwork) { const n = await a.GetNetwork().catch(() => null); if (n && n.data && n.data.chainId) current = n.data.chainId; }
     if (chainId && current && current !== chainId) {
       const sw = a.SwitchNetwork ? await a.SwitchNetwork(chainId).catch(() => null) : null;
-      if (!ok(sw)) throw new Error("Switch Adena to the " + chainId + " network, then try again.");
+      if (!ok(sw)) { console.warn("Adena SwitchNetwork", chainId, "from", current, sw); throw new Error("Adena is on network \"" + current + "\", the game needs \"" + chainId + "\". Switch networks in Adena, then try again." + (sw && (sw.type || sw.message) ? " (Adena: " + (sw.type || sw.message) + ")" : "")); }
       acc = await a.GetAccount();
     }
     return { address: acc.data.address, chainId };

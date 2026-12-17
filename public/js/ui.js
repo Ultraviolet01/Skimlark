@@ -813,6 +813,12 @@
     } catch (e) {
       const m = e.offline ? "The server isn't reachable from here. Connecting works on the deployed site." : e.message;
       setStatus(st, m, "err"); flashChip(/cancel/i.test(m) ? "Cancelled" : "Couldn't connect", m);
+      console.warn("Connect failed:", e);
+      // Show the reason on the home screen too (the status line lives in the pilot panel)
+      let t = $("connectToast");
+      if (!t) { t = document.createElement("div"); t.id = "connectToast"; t.style.cssText = "position:fixed;left:50%;bottom:24px;transform:translateX(-50%);max-width:90vw;z-index:99;background:#2a1405;color:#ffe2b8;border:1px solid #ffb44d;border-radius:10px;padding:10px 14px;font:600 14px/1.4 system-ui,sans-serif"; document.body.appendChild(t); }
+      t.textContent = "Couldn't connect: " + m; t.style.display = "block";
+      clearTimeout(t._h); t._h = setTimeout(() => { t.style.display = "none"; }, 12000);
     }
     S.connecting = false; btn.disabled = false; $("pilotChip").disabled = false;
     refreshHome();
