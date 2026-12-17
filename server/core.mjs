@@ -74,7 +74,9 @@ export function createApp({ store, secret, now = Date.now, env = process.env, re
     const { token, proof } = await body(req);
     const c = open(token, "chal");
     if (!c) throw new HttpError(401, "The sign-in request expired. Try again.");
-    if (!verifyAdenaProof(proof, { signer: c.a, chainId: CHAIN_ID, data: challengeText(c.a, token) })) {
+    const u = new URL(req.url), fh = req.headers.get("x-forwarded-host"), fp = req.headers.get("x-forwarded-proto");
+    const origin = (fp ? fp + ":" : u.protocol) + "//" + (fh || u.host);
+    if (!verifyAdenaProof(proof, { signer: c.a, chainId: CHAIN_ID, data: challengeText(c.a, token), origin })) {
       throw new HttpError(401, "The wallet signature didn't match. Make sure Adena is on " + CHAIN_ID + " and try again.");
     }
     const used = "chal/" + crypto.createHash("sha256").update(token).digest("hex").slice(0, 32);

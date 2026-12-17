@@ -48,7 +48,7 @@
     const a = await adena();
     if (!a) throw new Error("Adena isn't installed.");
     if (!a.SignArbitrary) throw new Error("Your Adena version can't sign in yet. Update Adena and try again.");
-    const r = await a.SignArbitrary({ signer: address, data: message });
+    const r = await a.SignArbitrary({ signer: address, data: message, purpose: "auth/SignIn" });   // purpose: required by current Adena, ignored by older ones
     if (!ok(r) || !r.data) throw new Error(why(r, "Adena didn't sign."));
     return r.data;
   }

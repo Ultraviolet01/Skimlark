@@ -40,6 +40,19 @@ export function addressOf(pubKey33, prefix = "g") {
 }
 
 // ---- the signed document ----
+// Current Adena (SDK 0.2+): the text itself plus the page origin and a purpose, which bind the proof to one site and use.
+export const SIGN_PURPOSE = "auth/SignIn";
+export function signDocV2(chainId, signer, data, origin, purpose = SIGN_PURPOSE) {
+  return {
+    account_number: "0",
+    chain_id: chainId,
+    fee: { amount: [], gas: "0" },
+    memo: "",
+    msgs: [{ type: "sign/MsgSignData", value: { data, origin, purpose, signer } }],
+    sequence: "0",
+  };
+}
+// Earlier Adena: { signer, data } with the text in base64
 export function signDoc(chainId, signer, data) {
   return {
     account_number: "0",
@@ -72,7 +85,16 @@ export function verifyAdenaProof(proof, expect) {
   try {
     const sig = proof?.signature;
     if (!sig || sig.pubKey?.typeUrl !== "/tm.PubKeySecp256k1") return false;
-    const want = signDoc(expect.chainId, expect.signer, expect.data);
+    const v = proof?.signed?.msgs?.[0]?.value || {};
+    let want;
+    if (v.origin !== undefined || v.purpose !== undefined) {
+      // New format: the origin must be this site's own (when the caller knows it) and the purpose ours
+      if (expect.origin && v.origin !== expect.origin) return false;
+      if (typeof v.origin !== "string" || v.purpose !== SIGN_PURPOSE) return false;
+      want = signDocV2(expect.chainId, expect.signer, expect.data, v.origin);
+    } else {
+      want = signDoc(expect.chainId, expect.signer, expect.data);
+    }
     if (!signBytes(proof.signed).equals(signBytes(want))) return false;
     const pub = compress(Buffer.from(sig.pubKey.value, "base64"));
     if (addressOf(pub, expect.signer.slice(0, expect.signer.lastIndexOf("1"))) !== expect.signer) return false;
